@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>if(localStorage.getItem('campusdesk_dark')==='true')document.documentElement.classList.add('dark')</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Raise Ticket - CampusDesk AI</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/dashboard.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.0/dist/umd/supabase.min.js"></script>
+</head>
+<body>
+  <div class="app-layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <a href="/student-dashboard.html" class="sidebar-logo">
+          <div class="sidebar-logo-icon"><i class="fas fa-ticket-alt"></i></div>
+          CampusDesk
+        </a>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">Main</div>
+          <a href="/student-dashboard.html" class="sidebar-link"><i class="fas fa-chart-pie"></i> Dashboard</a>
+          <a href="/raise-ticket.html" class="sidebar-link active"><i class="fas fa-plus-circle"></i> Raise Ticket</a>
+          <a href="/announcements.html" class="sidebar-link"><i class="fas fa-bullhorn"></i> Announcements</a>
+        </div>
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">Account</div>
+          <a href="/profile.html" class="sidebar-link"><i class="fas fa-user"></i> Profile</a>
+          <a href="#" class="sidebar-link logout-btn"><i class="fas fa-sign-out-alt"></i> Sign Out</a>
+        </div>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="sidebar-user">
+          <div class="avatar avatar-sm" id="user-avatar">S</div>
+          <img id="user-avatar-img" class="avatar avatar-sm" style="display:none;">
+          <div class="sidebar-user-info">
+            <div class="sidebar-user-name" id="user-name">Student</div>
+            <div class="sidebar-user-role">Student</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+    <div class="sidebar-overlay"></div>
+
+    <div class="main-content">
+      <header class="main-header">
+        <button class="mobile-menu-btn" aria-label="Toggle menu"><i class="fas fa-bars"></i></button>
+        <div class="main-header-search search-box">
+          <i class="fas fa-search search-icon"></i>
+          <input type="text" class="form-input" placeholder="Search...">
+        </div>
+        <div class="main-header-actions">
+          <button class="main-header-btn" id="notif-btn"><i class="fas fa-bell"></i><span class="notification-dot" style="display:none;">0</span></button>
+          <button class="main-header-btn" id="ai-chat-toggle"><i class="fas fa-robot"></i></button>
+        </div>
+      </header>
+
+      <div class="main-body page-enter">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Raise a Ticket</h1>
+            <p class="page-subtitle">Describe your issue and we'll help resolve it quickly.</p>
+          </div>
+        </div>
+
+        <div class="dashboard-card" style="max-width: 720px; margin: 0 auto;">
+          <form id="ticket-form">
+            <div class="form-group mb-4">
+              <label class="form-label" for="ticket-title">Title</label>
+              <input type="text" id="ticket-title" class="form-input" placeholder="Brief description of your issue" required maxlength="200">
+            </div>
+
+            <div class="form-group mb-4">
+              <label class="form-label" for="ticket-description">Description</label>
+              <div style="position: relative;">
+                <textarea id="ticket-description" class="form-textarea" placeholder="Describe your issue in detail..." required rows="5"></textarea>
+                <div style="position: absolute; right: 8px; bottom: 8px; display: flex; gap: 6px;">
+                  <button type="button" class="btn btn-sm btn-ghost" id="voice-input-btn" title="Voice Input" style="padding: 6px 8px; font-size: 14px;">
+                    <i class="fas fa-microphone"></i>
+                  </button>
+                  <button type="button" class="btn btn-sm btn-ghost" id="ai-improve-btn" title="Improve with AI" style="padding: 6px 8px; font-size: 14px;">
+                    <i class="fas fa-wand-magic-sparkles"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid-2 mb-4">
+              <div class="form-group">
+                <label class="form-label" for="ticket-category">Category</label>
+                <select id="ticket-category" class="form-select" required>
+                  <option value="">Select category</option>
+                  <option value="academic">Academic</option>
+                  <option value="examination">Examination</option>
+                  <option value="hostel">Hostel</option>
+                  <option value="transport">Transport</option>
+                  <option value="library">Library</option>
+                  <option value="it_support">IT Support</option>
+                  <option value="scholarship">Scholarship</option>
+                  <option value="accounts">Accounts</option>
+                  <option value="placement">Placement</option>
+                  <option value="classroom_maintenance">Classroom Maintenance</option>
+                  <option value="general_complaint">General Complaint</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="ticket-priority">Priority</label>
+                <select id="ticket-priority" class="form-select" required>
+                  <option value="low">Low</option>
+                  <option value="medium" selected>Medium</option>
+                  <option value="high">High</option>
+                  <option value="critical">Critical</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group mb-4">
+              <label class="form-label">Attachments (Optional)</label>
+              <div class="file-upload" id="file-upload-area">
+                <div class="file-upload-icon"><i class="fas fa-cloud-upload-alt"></i></div>
+                <div class="file-upload-text">Drop files here or click to upload</div>
+                <div class="file-upload-hint">Supports images, PDFs, and documents (max 5MB)</div>
+              </div>
+              <input type="file" id="file-input" multiple accept="image/*,.pdf,.doc,.docx" style="display:none;">
+              <div id="file-previews"></div>
+            </div>
+
+            <!-- AI Duplicate Check -->
+            <div id="duplicate-check" style="display:none;" class="mb-4"></div>
+
+            <input type="hidden" id="ai-category">
+            <input type="hidden" id="ai-priority">
+            <input type="hidden" id="ai-tags">
+
+            <button type="submit" class="btn btn-primary btn-block btn-lg" id="submit-ticket-btn">
+              <span class="btn-text"><i class="fas fa-paper-plane"></i> Submit Ticket</span>
+              <span class="spinner" style="display:none;"></span>
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <style>
+    .ai-chat-panel { position: fixed; bottom: 80px; right: 24px; width: 380px; max-height: 560px; background: var(--bg-white); border-radius: var(--radius-2xl); box-shadow: var(--shadow-xl); border: 1px solid var(--border); display: flex; flex-direction: column; z-index: var(--z-modal); transform: translateY(20px) scale(0.95); opacity: 0; visibility: hidden; transition: var(--transition-slow); transform-origin: bottom right; overflow: hidden; }
+    .ai-chat-panel.active { transform: translateY(0) scale(1); opacity: 1; visibility: visible; }
+    .ai-chat-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--border); background: linear-gradient(135deg, var(--primary), #7C3AED); color: white; }
+    .ai-chat-title { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+    .ai-avatar-sm { width: 32px; height: 32px; background: rgba(255,255,255,0.2); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; }
+    .ai-chat-close { background: none; border: none; color: white; font-size: 24px; cursor: pointer; }
+    .ai-chat-messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-height: 200px; max-height: 320px; }
+    .chat-msg { display: flex; gap: 10px; max-width: 85%; }
+    .chat-msg.user { align-self: flex-end; flex-direction: row-reverse; }
+    .chat-msg-content { padding: 10px 14px; border-radius: var(--radius-lg); font-size: 14px; line-height: 1.5; }
+    .chat-msg.user .chat-msg-content { background: var(--primary); color: white; }
+    .chat-msg.ai .chat-msg-content { background: var(--bg); color: var(--text); }
+    .ai-avatar { width: 32px; height: 32px; background: var(--primary-bg); border-radius: var(--radius-full); display: flex; align-items: center; justify-content: center; color: var(--primary); flex-shrink: 0; }
+    .ai-chat-input-area { display: flex; align-items: flex-end; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--border); }
+    .ai-chat-input { flex: 1; border: 1px solid var(--border); border-radius: var(--radius-md); padding: 8px 12px; font-family: var(--font-primary); font-size: 14px; resize: none; outline: none; max-height: 80px; background: var(--bg); color: var(--text); }
+    .ai-chat-send { width: 36px; height: 36px; border: none; background: var(--primary); color: white; border-radius: var(--radius-md); cursor: pointer; }
+    @media (max-width: 480px) { .ai-chat-panel { width: calc(100vw - 32px); right: 16px; bottom: 76px; } }
+  </style>
+
+  <script type="module">
+    import { auth } from './assets/js/auth.js';
+    import { ticketManager } from './assets/js/tickets.js';
+    import { aiManager } from './assets/js/ai.js';
+    import { showToast, sanitizeHTML } from './assets/js/utils.js';
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      await auth.requireRole('student');
+
+      const profile = auth.profile;
+      if (profile?.name) {
+        document.getElementById('user-name').textContent = profile.name;
+        document.getElementById('user-avatar').textContent = profile.name[0];
+        if (profile.photo) {
+          const img = document.getElementById('user-avatar-img');
+          img.src = profile.photo;
+          img.style.display = 'block';
+          document.getElementById('user-avatar').style.display = 'none';
+        }
+      }
+
+      const form = document.getElementById('ticket-form');
+      const submitBtn = document.getElementById('submit-ticket-btn');
+      const description = document.getElementById('ticket-description');
+      const titleInput = document.getElementById('ticket-title');
+      const fileUploadArea = document.getElementById('file-upload-area');
+      const fileInput = document.getElementById('file-input');
+      const filePreviews = document.getElementById('file-previews');
+      let uploadedFiles = [];
+
+      // File upload handling
+      fileUploadArea.addEventListener('click', () => fileInput.click());
+
+      fileUploadArea.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        fileUploadArea.classList.add('dragover');
+      });
+
+      fileUploadArea.addEventListener('dragleave', () => {
+        fileUploadArea.classList.remove('dragover');
+      });
+
+      fileUploadArea.addEventListener('drop', (e) => {
+        e.preventDefault();
+        fileUploadArea.classList.remove('dragover');
+        handleFiles([...e.dataTransfer.files]);
+      });
+
+      fileInput.addEventListener('change', () => {
+        handleFiles([...fileInput.files]);
+      });
+
+      function handleFiles(files) {
+        uploadedFiles = [...uploadedFiles, ...files].slice(0, 5);
+        renderFilePreviews();
+      }
+
+      function renderFilePreviews() {
+        filePreviews.innerHTML = uploadedFiles.map((f, i) => `
+          <div class="file-preview">
+            <i class="fas fa-file"></i>
+            <span class="file-preview-name">${sanitizeHTML(f.name)}</span>
+            <span class="text-xs text-muted-color">${(f.size / 1024).toFixed(1)} KB</span>
+            <button type="button" class="file-preview-remove" data-index="${i}">&times;</button>
+          </div>
+        `).join('');
+
+        filePreviews.querySelectorAll('.file-preview-remove').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = parseInt(btn.dataset.index);
+            uploadedFiles.splice(idx, 1);
+            renderFilePreviews();
+          });
+        });
+      }
+
+      // AI improve description
+      document.getElementById('ai-improve-btn').addEventListener('click', async () => {
+        const desc = description.value.trim();
+        if (!desc) {
+          showToast('Please enter a description first', 'warning');
+          return;
+        }
+
+        const btn = document.getElementById('ai-improve-btn');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+
+        const improved = await aiManager.improveTicketDescription(desc);
+        description.value = improved;
+        description.dispatchEvent(new Event('input'));
+
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-wand-magic-sparkles"></i>';
+        showToast('Description improved!', 'success');
+      });
+
+      // Voice input
+      document.getElementById('voice-input-btn').addEventListener('click', async () => {
+        const btn = document.getElementById('voice-input-btn');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+
+        const { text, error } = await aiManager.speechToText();
+        if (error) {
+          showToast('Voice input error: ' + error, 'error');
+        } else if (text) {
+          description.value += (description.value ? ' ' : '') + text;
+          description.dispatchEvent(new Event('input'));
+        }
+
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-microphone"></i>';
+      });
+
+      // AI auto-categorize on typing
+      let categorizeTimer;
+      description.addEventListener('input', () => {
+        clearTimeout(categorizeTimer);
+        categorizeTimer = setTimeout(async () => {
+          const title = titleInput.value.trim();
+          const desc = description.value.trim();
+          if (title && desc.length > 20) {
+            try {
+              const result = await aiManager.categorizeTicket(title, desc);
+              document.getElementById('ticket-category').value = result.category || 'general_complaint';
+              document.getElementById('ticket-priority').value = result.priority || 'medium';
+              document.getElementById('ai-category').value = result.category || '';
+              document.getElementById('ai-priority').value = result.priority || '';
+              document.getElementById('ai-tags').value = (result.tags || []).join(',');
+            } catch {}
+          }
+        }, 2000);
+      });
+
+      // Duplicate check
+      let duplicateTimer;
+      titleInput.addEventListener('input', () => {
+        clearTimeout(duplicateTimer);
+        const title = titleInput.value.trim();
+        const desc = description.value.trim();
+        if (title.length > 5) {
+          duplicateTimer = setTimeout(async () => {
+            const result = await ticketManager.hasDuplicate(title, desc);
+            const container = document.getElementById('duplicate-check');
+            if (result.isDuplicate) {
+              container.style.display = 'block';
+              container.innerHTML = `
+                <div class="card" style="background: var(--warning-bg); border-color: var(--warning);">
+                  <div class="flex items-center gap-3">
+                    <i class="fas fa-exclamation-triangle text-warning" style="font-size: 20px;"></i>
+                    <div>
+                      <strong>Similar issue found!</strong>
+                      <p class="text-sm text-muted-color mt-2">This issue has been reported by ${result.count} other students.</p>
+                      <p class="text-sm mt-2">
+                        ${result.tickets.slice(0, 3).map(t => `<a href="/ticket.html?id=${t.id}" class="text-primary" target="_blank">#${t.ticket_number}</a>`).join(', ')}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              `;
+            } else {
+              container.style.display = 'none';
+            }
+          }, 1500);
+        }
+      });
+
+      // Form submission
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const title = titleInput.value.trim();
+        const desc = description.value.trim();
+        const category = document.getElementById('ticket-category').value;
+        const priority = document.getElementById('ticket-priority').value;
+
+        if (!title || !desc || !category) {
+          showToast('Please fill in all required fields', 'error');
+          return;
+        }
+
+        submitBtn.disabled = true;
+        submitBtn.querySelector('.btn-text').textContent = 'Submitting...';
+        submitBtn.querySelector('.spinner').style.display = 'inline-block';
+
+        try {
+          const ticketData = {
+            title,
+            description: desc,
+            category,
+            priority,
+            student_id: auth.currentUser.id,
+          };
+
+          console.log('Creating ticket:', ticketData);
+          const result = await ticketManager.createTicket(ticketData);
+          console.log('Ticket result:', result);
+
+          if (result.error) {
+            throw new Error(result.error);
+          }
+
+          showToast('Ticket created successfully!', 'success');
+          setTimeout(() => {
+            window.location.href = `/ticket.html?id=${result.data.id}`;
+          }, 500);
+        } catch (err) {
+          console.error('Ticket creation failed:', err);
+          showToast('Error: ' + err.message, 'error');
+          submitBtn.disabled = false;
+          submitBtn.querySelector('.btn-text').textContent = 'Submit Ticket';
+          submitBtn.querySelector('.spinner').style.display = 'none';
+        }
+      });
+    });
+  </script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const btn = document.querySelector('.mobile-menu-btn');
+      const sidebar = document.querySelector('.sidebar');
+      const overlay = document.querySelector('.sidebar-overlay');
+      if (!btn || !sidebar) return;
+      btn.addEventListener('click', () => { sidebar.classList.toggle('open'); if (overlay) overlay.classList.toggle('active'); });
+      if (overlay) overlay.addEventListener('click', () => { sidebar.classList.remove('open'); overlay.classList.remove('active'); });
+    });
+  </script>
+  <script type="module" src="assets/js/main.js"></script>
+</body>
+</html>

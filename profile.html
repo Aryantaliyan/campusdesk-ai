@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>if(localStorage.getItem('campusdesk_dark')==='true')document.documentElement.classList.add('dark')</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profile - CampusDesk AI</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/dashboard.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.0/dist/umd/supabase.min.js"></script>
+</head>
+<body>
+  <div class="app-layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <a href="/student-dashboard.html" class="sidebar-logo" id="sidebar-logo-link">
+          <div class="sidebar-logo-icon"><i class="fas fa-ticket-alt"></i></div>
+          CampusDesk
+        </a>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">Main</div>
+          <a href="/student-dashboard.html" class="sidebar-link" id="sidebar-dashboard"><i class="fas fa-chart-pie"></i> Dashboard</a>
+          <a href="/raise-ticket.html" class="sidebar-link"><i class="fas fa-plus-circle"></i> Raise Ticket</a>
+          <a href="/announcements.html" class="sidebar-link"><i class="fas fa-bullhorn"></i> Announcements</a>
+        </div>
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">Account</div>
+          <a href="/profile.html" class="sidebar-link active"><i class="fas fa-user"></i> Profile</a>
+          <a href="#" class="sidebar-link logout-btn"><i class="fas fa-sign-out-alt"></i> Sign Out</a>
+        </div>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="sidebar-user">
+          <div class="avatar avatar-sm" id="user-avatar">S</div>
+          <img id="user-avatar-img" class="avatar avatar-sm" style="display:none;">
+          <div class="sidebar-user-info">
+            <div class="sidebar-user-name" id="user-name">User</div>
+            <div class="sidebar-user-role" id="user-role">Student</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+    <div class="sidebar-overlay"></div>
+
+    <div class="main-content">
+      <header class="main-header">
+        <button class="mobile-menu-btn"><i class="fas fa-bars"></i></button>
+        <div class="main-header-search search-box">
+          <i class="fas fa-search search-icon"></i>
+          <input type="text" class="form-input" placeholder="Search...">
+        </div>
+        <div class="main-header-actions">
+          <button class="main-header-btn" id="notif-btn"><i class="fas fa-bell"></i><span class="notification-dot" style="display:none;">0</span></button>
+        </div>
+      </header>
+
+      <div class="main-body page-enter">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Profile</h1>
+            <p class="page-subtitle">Manage your account information</p>
+          </div>
+        </div>
+
+        <div style="max-width: 600px; margin: 0 auto;">
+          <div class="dashboard-card text-center mb-6">
+            <div style="position: relative; display: inline-block;">
+              <div class="avatar avatar-xl" id="profile-avatar" style="width: 96px; height: 96px; font-size: 36px; margin: 0 auto 16px;">S</div>
+              <img id="profile-avatar-img" class="avatar avatar-xl" style="display:none; width: 96px; height: 96px; margin: 0 auto 16px;">
+              <label for="avatar-upload" class="btn btn-sm btn-primary" style="position: absolute; bottom: 0; right: -8px; border-radius: 50%; width: 32px; height: 32px; padding: 0; cursor: pointer;">
+                <i class="fas fa-camera"></i>
+              </label>
+              <input type="file" id="avatar-upload" accept="image/*" style="display:none;">
+            </div>
+            <h2 id="profile-name" class="font-semibold text-lg">Your Name</h2>
+            <p class="text-sm text-muted-color" id="profile-role">Student</p>
+          </div>
+
+          <div class="dashboard-card">
+            <h3 class="dashboard-card-title mb-4">Personal Information</h3>
+            <form id="profile-form">
+              <div class="form-group mb-4">
+                <label class="form-label">Full Name</label>
+                <input type="text" id="edit-name" class="form-input">
+              </div>
+              <div class="form-group mb-4">
+                <label class="form-label">Email</label>
+                <input type="email" id="edit-email" class="form-input" disabled>
+              </div>
+              <div class="form-group mb-4">
+                <label class="form-label">Phone</label>
+                <input type="tel" id="edit-phone" class="form-input" placeholder="+1 234 567 8900">
+              </div>
+              <div class="form-group mb-4" id="field-department">
+                <label class="form-label">Department</label>
+                <input type="text" id="edit-department" class="form-input" disabled>
+              </div>
+              <div class="form-group mb-4" id="field-semester" style="display:none;">
+                <label class="form-label">Semester</label>
+                <input type="text" id="edit-semester" class="form-input" disabled>
+              </div>
+              <div class="form-group mb-4" id="field-roll" style="display:none;">
+                <label class="form-label">Roll Number</label>
+                <input type="text" id="edit-roll" class="form-input" disabled>
+              </div>
+              <div class="form-group mb-4" id="field-designation" style="display:none;">
+                <label class="form-label">Designation</label>
+                <input type="text" id="edit-designation" class="form-input" disabled>
+              </div>
+              <div class="form-group mb-4" id="field-office-hours" style="display:none;">
+                <label class="form-label">Office Hours</label>
+                <input type="text" id="edit-office-hours" class="form-input" placeholder="e.g. Mon-Fri 10AM-4PM">
+              </div>
+              <button type="submit" class="btn btn-primary btn-block">Save Changes</button>
+            </form>
+          </div>
+
+          <div class="dashboard-card mt-6">
+            <h3 class="dashboard-card-title mb-4">Account</h3>
+            <button class="btn btn-ghost btn-block logout-btn"><i class="fas fa-sign-out-alt"></i> Sign Out</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { auth } from './assets/js/auth.js';
+    import { showToast } from './assets/js/utils.js';
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      await auth.requireAuth();
+
+      const profile = auth.profile;
+      if (!profile) return;
+
+      // Update sidebar
+      const isFaculty = profile.role === 'faculty';
+      if (isFaculty) {
+        document.getElementById('sidebar-dashboard').href = '/faculty-dashboard.html';
+        document.getElementById('sidebar-logo-link').href = '/faculty-dashboard.html';
+      }
+
+      // User info
+      document.getElementById('user-name').textContent = profile.name;
+      document.getElementById('user-role').textContent = isFaculty ? 'Faculty' : 'Student';
+      document.getElementById('user-avatar').textContent = profile.name[0];
+      if (profile.photo) {
+        const img = document.getElementById('user-avatar-img');
+        img.src = profile.photo;
+        img.style.display = 'block';
+        document.getElementById('user-avatar').style.display = 'none';
+      }
+
+      // Profile info
+      document.getElementById('profile-name').textContent = profile.name;
+      document.getElementById('profile-role').textContent = isFaculty ? (profile.designation || 'Faculty') : 'Student';
+      document.getElementById('profile-avatar').textContent = profile.name[0];
+      if (profile.photo) {
+        const img = document.getElementById('profile-avatar-img');
+        img.src = profile.photo;
+        img.style.display = 'block';
+        document.getElementById('profile-avatar').style.display = 'none';
+      }
+
+      // Form fields
+      document.getElementById('edit-name').value = profile.name || '';
+      document.getElementById('edit-email').value = auth.currentUser?.email || '';
+      document.getElementById('edit-phone').value = profile.phone || '';
+      document.getElementById('edit-department').value = profile.department || '';
+
+      if (isFaculty) {
+        document.getElementById('field-designation').style.display = 'block';
+        document.getElementById('field-office-hours').style.display = 'block';
+        document.getElementById('edit-designation').value = profile.designation || '';
+        document.getElementById('edit-office-hours').value = profile.office_hours || '';
+      } else {
+        document.getElementById('field-semester').style.display = 'block';
+        document.getElementById('field-roll').style.display = 'block';
+        document.getElementById('edit-semester').value = profile.semester ? `Semester ${profile.semester}` : '';
+        document.getElementById('edit-roll').value = profile.roll_number || '';
+      }
+
+      // Avatar upload
+      document.getElementById('avatar-upload').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const { url, error } = await auth.uploadAvatar(file);
+        if (error) {
+          showToast('Failed to upload avatar: ' + error, 'error');
+          return;
+        }
+
+        const img = document.getElementById('profile-avatar-img');
+        img.src = url;
+        img.style.display = 'block';
+        document.getElementById('profile-avatar').style.display = 'none';
+
+        const sidebarImg = document.getElementById('user-avatar-img');
+        sidebarImg.src = url;
+        sidebarImg.style.display = 'block';
+        document.getElementById('user-avatar').style.display = 'none';
+
+        showToast('Avatar updated!', 'success');
+      });
+
+      // Save profile
+      document.getElementById('profile-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const updates = {
+          name: document.getElementById('edit-name').value.trim(),
+          phone: document.getElementById('edit-phone').value.trim(),
+        };
+
+        if (isFaculty) {
+          updates.office_hours = document.getElementById('edit-office-hours').value.trim();
+        }
+
+        const { error } = await auth.updateProfile(updates);
+
+        if (error) {
+          showToast('Error: ' + error, 'error');
+          return;
+        }
+
+        showToast('Profile updated!', 'success');
+        document.getElementById('profile-name').textContent = updates.name;
+        document.getElementById('user-name').textContent = updates.name;
+      });
+    });
+  </script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const btn = document.querySelector('.mobile-menu-btn');
+      const sidebar = document.querySelector('.sidebar');
+      const overlay = document.querySelector('.sidebar-overlay');
+      if (!btn || !sidebar) return;
+      btn.addEventListener('click', () => { sidebar.classList.toggle('open'); if (overlay) overlay.classList.toggle('active'); });
+      if (overlay) overlay.addEventListener('click', () => { sidebar.classList.remove('open'); overlay.classList.remove('active'); });
+    });
+  </script>
+  <script type="module" src="assets/js/main.js"></script>
+</body>
+</html>

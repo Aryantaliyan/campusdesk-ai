@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>if(localStorage.getItem('campusdesk_dark')==='true')document.documentElement.classList.add('dark')</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Transfer Requests - CampusDesk AI</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/dashboard.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.0/dist/umd/supabase.min.js"></script>
+</head>
+<body>
+  <div class="app-layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <a href="/faculty-dashboard.html" class="sidebar-logo">
+          <div class="sidebar-logo-icon"><i class="fas fa-ticket-alt"></i></div>
+          CampusDesk
+        </a>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">Main</div>
+          <a href="/faculty-dashboard.html" class="sidebar-link"><i class="fas fa-chart-pie"></i> Dashboard</a>
+          <a href="/tickets.html" class="sidebar-link"><i class="fas fa-ticket-alt"></i> Tickets</a>
+          <a href="/transfer-requests.html" class="sidebar-link active"><i class="fas fa-exchange-alt"></i> Transfer Requests</a>
+          <a href="/announcements.html" class="sidebar-link"><i class="fas fa-bullhorn"></i> Announcements</a>
+        </div>
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">Account</div>
+          <a href="/profile.html" class="sidebar-link"><i class="fas fa-user"></i> Profile</a>
+          <a href="#" class="sidebar-link logout-btn"><i class="fas fa-sign-out-alt"></i> Sign Out</a>
+        </div>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="sidebar-user">
+          <div class="avatar avatar-sm" id="user-avatar">F</div>
+          <img id="user-avatar-img" class="avatar avatar-sm" style="display:none;">
+          <div class="sidebar-user-info">
+            <div class="sidebar-user-name" id="user-name">Faculty</div>
+            <div class="sidebar-user-role" id="user-role">Faculty</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+    <div class="sidebar-overlay"></div>
+
+    <div class="main-content">
+      <header class="main-header">
+        <button class="mobile-menu-btn" aria-label="Toggle menu"><i class="fas fa-bars"></i></button>
+        <div class="main-header-search search-box">
+          <i class="fas fa-search search-icon"></i>
+          <input type="text" class="form-input" placeholder="Search..." aria-label="Search">
+        </div>
+        <div class="main-header-actions">
+          <button class="main-header-btn" id="notif-btn" aria-label="Notifications">
+            <i class="fas fa-bell"></i>
+            <span class="notification-dot" id="notif-badge" style="display:none;">0</span>
+          </button>
+          <button class="main-header-btn" id="ai-chat-toggle" aria-label="AI Assistant">
+            <i class="fas fa-robot"></i>
+          </button>
+        </div>
+      </header>
+
+      <div id="notif-panel" class="dropdown-menu" style="top:56px;right:80px;width:360px;max-height:480px;overflow-y:auto;">
+        <div style="padding:12px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+          <strong>Notifications</strong>
+          <button id="notif-mark-read" class="btn btn-xs btn-ghost" title="Mark all as read"><i class="fas fa-check-double"></i> Clear all</button>
+        </div>
+        <div id="notif-list"></div>
+      </div>
+
+      <div class="main-body page-enter">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Transfer Requests</h1>
+            <p class="page-subtitle">Manage ticket transfers between faculty.</p>
+          </div>
+          <div class="page-header-actions">
+            <button class="btn btn-ghost" onclick="loadTransfers()"><i class="fas fa-sync-alt"></i> Refresh</button>
+          </div>
+        </div>
+
+        <div class="page-tabs" style="display:flex;gap:8px;margin-bottom:20px;">
+          <button class="btn btn-sm tab-btn active" data-tab="incoming" onclick="switchTab('incoming')"><i class="fas fa-inbox"></i> Incoming</button>
+          <button class="btn btn-sm tab-btn" data-tab="outgoing" onclick="switchTab('outgoing')"><i class="fas fa-paper-plane"></i> Outgoing</button>
+          <button class="btn btn-sm tab-btn" data-tab="history" onclick="switchTab('history')"><i class="fas fa-history"></i> History</button>
+        </div>
+
+        <div id="incoming-section">
+          <div class="dashboard-card">
+            <div class="dashboard-card-header">
+              <h3 class="dashboard-card-title"><i class="fas fa-inbox"></i> Incoming Requests</h3>
+            </div>
+            <div id="incoming-list">
+              <div class="skeleton skeleton-card" style="height:80px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="outgoing-section" style="display:none;">
+          <div class="dashboard-card">
+            <div class="dashboard-card-header">
+              <h3 class="dashboard-card-title"><i class="fas fa-paper-plane"></i> Outgoing Requests</h3>
+            </div>
+            <div id="outgoing-list">
+              <div class="skeleton skeleton-card" style="height:80px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="history-section" style="display:none;">
+          <div class="dashboard-card">
+            <div class="dashboard-card-header">
+              <h3 class="dashboard-card-title"><i class="fas fa-history"></i> History</h3>
+            </div>
+            <div id="history-list">
+              <div class="skeleton skeleton-card" style="height:80px;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const btn = document.querySelector('.mobile-menu-btn');
+      const sidebar = document.querySelector('.sidebar');
+      const overlay = document.querySelector('.sidebar-overlay');
+      if (!btn || !sidebar) return;
+      btn.addEventListener('click', () => { sidebar.classList.toggle('open'); if (overlay) overlay.classList.toggle('active'); });
+      if (overlay) overlay.addEventListener('click', () => { sidebar.classList.remove('open'); overlay.classList.remove('active'); });
+    });
+
+    function $(sel) { return document.querySelector(sel); }
+
+    let userId = null;
+
+    async function loadTransfers() {
+      const { supabase } = await import('./assets/js/supabase.js');
+      const auth = (await import('./assets/js/auth.js')).auth;
+      await auth.init();
+      if (!auth.currentUser) return;
+      userId = auth.currentUser.id;
+
+      loadIncoming(supabase);
+      loadOutgoing(supabase);
+      loadHistory(supabase);
+    }
+
+    async function loadIncoming(supabase) {
+      const container = $('#incoming-list');
+      if (!container) return;
+      const { data } = await supabase
+        .from('transfer_requests')
+        .select('*, ticket:ticket_id(id, title, ticket_number, status), from_faculty:from_faculty_id(id, name)')
+        .eq('to_faculty_id', userId)
+        .eq('status', 'pending')
+        .order('created_at', { ascending: false });
+      if (!data || !data.length) {
+        container.innerHTML = '<div class="empty-state" style="padding:32px"><div class="empty-state-icon"><i class="fas fa-inbox"></i></div><div class="empty-state-title">No incoming requests</div><div class="empty-state-text">You have no pending transfer requests.</div></div>';
+        return;
+      }
+      container.innerHTML = data.map(t => card(t, 'incoming')).join('');
+    }
+
+    async function loadOutgoing(supabase) {
+      const container = $('#outgoing-list');
+      if (!container) return;
+      const { data } = await supabase
+        .from('transfer_requests')
+        .select('*, ticket:ticket_id(id, title, ticket_number, status), to_faculty:to_faculty_id(id, name)')
+        .eq('from_faculty_id', userId)
+        .eq('status', 'pending')
+        .order('created_at', { ascending: false });
+      if (!data || !data.length) {
+        container.innerHTML = '<div class="empty-state" style="padding:32px"><div class="empty-state-icon"><i class="fas fa-paper-plane"></i></div><div class="empty-state-title">No outgoing requests</div><div class="empty-state-text">You haven\'t sent any transfer requests.</div></div>';
+        return;
+      }
+      container.innerHTML = data.map(t => card(t, 'outgoing')).join('');
+    }
+
+    async function loadHistory(supabase) {
+      const container = $('#history-list');
+      if (!container) return;
+      const { data } = await supabase
+        .from('transfer_requests')
+        .select('*, ticket:ticket_id(id, title, ticket_number, status), from_faculty:from_faculty_id(id, name), to_faculty:to_faculty_id(id, name)')
+        .or(`from_faculty_id.eq.${userId},to_faculty_id.eq.${userId}`)
+        .in('status', ['accepted', 'rejected'])
+        .order('created_at', { ascending: false })
+        .limit(30);
+      if (!data || !data.length) {
+        container.innerHTML = '<div class="empty-state" style="padding:32px"><div class="empty-state-icon"><i class="fas fa-history"></i></div><div class="empty-state-title">No history</div><div class="empty-state-text">Completed transfers will appear here.</div></div>';
+        return;
+      }
+      container.innerHTML = data.map(t => card(t, 'history')).join('');
+    }
+
+    function card(t, mode) {
+      const statusBadge = { pending:'<span class="badge badge-warning">Pending</span>', accepted:'<span class="badge badge-success">Accepted</span>', rejected:'<span class="badge badge-danger">Rejected</span>' };
+      const from = t.from_faculty?.name || 'Unknown';
+      const to = t.to_faculty?.name || 'Unknown';
+      const direction = mode === 'outgoing' ? `To: ${escHtml(to)}` : `From: ${escHtml(from)}`;
+      const actions = mode === 'incoming'
+        ? `<button class="btn btn-sm btn-primary" onclick="event.stopPropagation();acceptTransfer(${t.id}, '${t.ticket_id}')"><i class="fas fa-check"></i> Accept</button>
+           <button class="btn btn-sm btn-ghost" onclick="event.stopPropagation();rejectTransfer(${t.id})"><i class="fas fa-times"></i> Decline</button>`
+        : '';
+      return `
+        <div class="faculty-ticket-card" onclick="window.location.href='/ticket.html?id=${t.ticket_id}'">
+          <div class="ticket-main">
+            <div class="ticket-student">
+              <i class="fas fa-exchange-alt text-warning"></i>
+              <span>${direction}</span>
+              <span class="text-sm text-muted-color">${t.ticket?.ticket_number || ''}</span>
+            </div>
+            <div class="ticket-title">${escHtml(t.ticket?.title || 'Ticket')}</div>
+            <div class="ticket-meta">
+              ${statusBadge[t.status] || ''}
+              <span>${timeAgo(t.created_at)}</span>
+            </div>
+          </div>
+          <div class="ticket-actions">${actions}</div>
+        </div>
+      `;
+    }
+
+    function escHtml(s) { const d=document.createElement('div'); d.textContent=s||''; return d.innerHTML; }
+
+    function timeAgo(date) {
+      const s=Math.floor((Date.now()-new Date(date).getTime())/1000);
+      if(s<60)return'just now';const m=Math.floor(s/60);if(m<60)return m+'m';const h=Math.floor(m/60);if(h<24)return h+'h';const d=Math.floor(h/24);return d+'d';
+    }
+
+    async function acceptTransfer(id, ticketId) {
+      const { ticketManager } = await import('./assets/js/tickets.js');
+      const r = await ticketManager.acceptTransfer(id);
+      if (r.error) return alert(r.error);
+      loadTransfers();
+    }
+
+    async function rejectTransfer(id) {
+      if (!confirm('Decline this transfer request?')) return;
+      const { ticketManager } = await import('./assets/js/tickets.js');
+      const r = await ticketManager.rejectTransfer(id);
+      if (r.error) return alert(r.error);
+      loadTransfers();
+    }
+
+    function switchTab(tab) {
+      $$('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      ['incoming','outgoing','history'].forEach(s => {
+        const el = $(`#${s}-section`);
+        if (el) el.style.display = s === tab ? 'block' : 'none';
+      });
+    }
+
+    function $$(sel) { return document.querySelectorAll(sel); }
+
+    loadTransfers();
+  </script>
+  <script type="module" src="assets/js/main.js"></script>
+</body>
+</html>

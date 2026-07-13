@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>if(localStorage.getItem('campusdesk_dark')==='true')document.documentElement.classList.add('dark')</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In - CampusDesk AI</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.0/dist/umd/supabase.min.js"></script>
+</head>
+<body>
+  <div class="auth-page">
+    <div class="auth-container">
+      <div class="auth-header">
+        <a href="/" class="landing-logo">
+          <div class="landing-logo-icon"><i class="fas fa-ticket-alt"></i></div>
+          CampusDesk AI
+        </a>
+        <h1>Welcome back</h1>
+        <p>Sign in to your account to continue</p>
+      </div>
+
+      <div class="auth-card">
+        <form id="login-form">
+          <div class="form-group">
+            <label class="form-label" for="email">Email</label>
+            <input type="email" id="email" class="form-input" placeholder="you@college.edu" required autocomplete="email">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="password">Password</label>
+            <input type="password" id="password" class="form-input" placeholder="Enter your password" required autocomplete="current-password" minlength="6">
+          </div>
+          <div class="flex items-center justify-between mb-4">
+            <a href="/forgot-password.html" class="text-sm" style="color: var(--primary); text-decoration: none; font-weight: 500;">Forgot password?</a>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block btn-lg" id="login-btn">
+            <span class="btn-text">Sign In</span>
+            <span class="spinner" style="display:none;"></span>
+          </button>
+        </form>
+
+        <div class="auth-divider">or</div>
+
+        <div class="auth-footer">
+          Don't have an account? <a href="/register.html">Create one</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { auth } from './assets/js/auth.js';
+    import { showToast } from './assets/js/utils.js';
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      await auth.init();
+
+      if (auth.currentUser) {
+        window.location.href = auth.getRedirectPath();
+        return;
+      }
+
+      const form = document.getElementById('login-form');
+      const btn = document.getElementById('login-btn');
+      const btnText = btn.querySelector('.btn-text');
+      const spinner = btn.querySelector('.spinner');
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const email = document.getElementById('email').value.trim();
+        const password = document.getElementById('password').value;
+
+        btn.disabled = true;
+        btnText.textContent = 'Signing in...';
+        spinner.style.display = 'inline-block';
+
+        const { user, error } = await auth.signIn(email, password);
+
+        btn.disabled = false;
+        btnText.textContent = 'Sign In';
+        spinner.style.display = 'none';
+
+        if (error) {
+          showToast(error, 'error');
+          return;
+        }
+
+        showToast('Welcome back!', 'success');
+        setTimeout(() => {
+          window.location.href = auth.getRedirectPath();
+        }, 500);
+      });
+    });
+  </script>
+  <script type="module" src="assets/js/main.js"></script>
+</body>
+</html>

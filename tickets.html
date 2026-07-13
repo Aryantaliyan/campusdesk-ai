@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>if(localStorage.getItem('campusdesk_dark')==='true')document.documentElement.classList.add('dark')</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>All Tickets - CampusDesk AI</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/dashboard.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.0/dist/umd/supabase.min.js"></script>
+</head>
+<body>
+  <div class="app-layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <a href="/faculty-dashboard.html" class="sidebar-logo">
+          <div class="sidebar-logo-icon"><i class="fas fa-ticket-alt"></i></div>
+          CampusDesk
+        </a>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">Main</div>
+          <a href="/faculty-dashboard.html" class="sidebar-link"><i class="fas fa-chart-pie"></i> Dashboard</a>
+          <a href="/tickets.html" class="sidebar-link active"><i class="fas fa-ticket-alt"></i> Tickets</a>
+          <a href="/announcements.html" class="sidebar-link"><i class="fas fa-bullhorn"></i> Announcements</a>
+        </div>
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">Account</div>
+          <a href="/profile.html" class="sidebar-link"><i class="fas fa-user"></i> Profile</a>
+          <a href="#" class="sidebar-link logout-btn"><i class="fas fa-sign-out-alt"></i> Sign Out</a>
+        </div>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="sidebar-user">
+          <div class="avatar avatar-sm" id="user-avatar">F</div>
+          <img id="user-avatar-img" class="avatar avatar-sm" style="display:none;">
+          <div class="sidebar-user-info">
+            <div class="sidebar-user-name" id="user-name">Faculty</div>
+            <div class="sidebar-user-role" id="user-role">Faculty</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+    <div class="sidebar-overlay"></div>
+
+    <div class="main-content">
+      <header class="main-header">
+        <button class="mobile-menu-btn" aria-label="Toggle menu"><i class="fas fa-bars"></i></button>
+        <div class="main-header-search search-box">
+          <i class="fas fa-search search-icon"></i>
+          <input type="text" class="form-input" placeholder="Search tickets..." aria-label="Search tickets" id="ticket-search">
+        </div>
+        <div class="main-header-actions">
+          <button class="main-header-btn" id="notif-btn" aria-label="Notifications">
+            <i class="fas fa-bell"></i>
+            <span class="notification-dot" id="notif-badge" style="display:none;">0</span>
+          </button>
+          <button class="main-header-btn" id="ai-chat-toggle" aria-label="AI Assistant">
+            <i class="fas fa-robot"></i>
+          </button>
+        </div>
+      </header>
+
+      <div id="notif-panel" class="dropdown-menu" style="top:56px;right:80px;width:360px;max-height:480px;overflow-y:auto;">
+        <div style="padding:12px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+          <strong>Notifications</strong>
+          <button id="notif-mark-read" class="btn btn-xs btn-ghost" title="Mark all as read"><i class="fas fa-check-double"></i> Clear all</button>
+        </div>
+        <div id="notif-list"></div>
+      </div>
+
+      <div class="main-body page-enter">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">All Tickets</h1>
+            <p class="page-subtitle">View and manage all student tickets.</p>
+          </div>
+          <div class="page-header-actions">
+            <button class="btn btn-ghost" onclick="loadTickets()"><i class="fas fa-sync-alt"></i> Refresh</button>
+          </div>
+        </div>
+
+        <div class="dashboard-card">
+          <div class="dashboard-card-header">
+            <h3 class="dashboard-card-title">Tickets</h3>
+            <div class="d-flex gap-2" id="ticket-filters">
+              <select id="filter-status" class="form-select form-select-sm" style="width:auto;" onchange="loadTickets()">
+                <option value="">All Status</option>
+                <option value="open">Open</option>
+                <option value="assigned">Assigned</option>
+                <option value="in_progress">In Progress</option>
+                <option value="waiting_for_student">Waiting</option>
+                <option value="resolved">Resolved</option>
+                <option value="closed">Closed</option>
+              </select>
+              <select id="filter-assignment" class="form-select form-select-sm" style="width:auto;" onchange="loadTickets()">
+                <option value="">All Tickets</option>
+                <option value="mine">My Tickets</option>
+                <option value="unassigned">Unassigned</option>
+              </select>
+            </div>
+          </div>
+          <div id="ticket-list">
+            <div class="skeleton skeleton-card" style="height:80px;"></div>
+            <div class="skeleton skeleton-card" style="height:80px;"></div>
+            <div class="skeleton skeleton-card" style="height:80px;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const btn = document.querySelector('.mobile-menu-btn');
+      const sidebar = document.querySelector('.sidebar');
+      const overlay = document.querySelector('.sidebar-overlay');
+      if (!btn || !sidebar) return;
+      btn.addEventListener('click', () => { sidebar.classList.toggle('open'); if (overlay) overlay.classList.toggle('active'); });
+      if (overlay) overlay.addEventListener('click', () => { sidebar.classList.remove('open'); overlay.classList.remove('active'); });
+    });
+
+    function $(sel) { return document.querySelector(sel); }
+    function $$(sel) { return document.querySelectorAll(sel); }
+
+    const statusLbl = { open:'Open', assigned:'Assigned', in_progress:'In Progress', waiting_for_student:'Waiting', resolved:'Resolved', closed:'Closed' };
+
+    async function loadTickets() {
+      const container = $('#ticket-list');
+      if (!container) return;
+      container.innerHTML = '<div class="skeleton skeleton-card" style="height:80px;"></div>'.repeat(3);
+
+      const { supabase } = await import('./assets/js/supabase.js');
+      const auth = (await import('./assets/js/auth.js')).auth;
+      await auth.init();
+      if (!auth.currentUser) return;
+
+      const statusFilter = $('#filter-status')?.value || '';
+      const assignFilter = $('#filter-assignment')?.value || '';
+
+      let query = supabase.from('tickets').select('*, student:profiles!tickets_student_id_fkey(id, name, email, photo)').order('created_at', { ascending: false });
+
+      if (statusFilter) query = query.eq('status', statusFilter);
+      if (assignFilter === 'mine') query = query.eq('faculty_id', auth.currentUser.id);
+      if (assignFilter === 'unassigned') query = query.is('faculty_id', null);
+
+      const { data: tickets, error } = await query;
+      if (error) { container.innerHTML = '<div class="empty-state" style="padding:32px"><div class="empty-state-icon"><i class="fas fa-exclamation-triangle text-danger"></i></div><div class="empty-state-text">Error loading tickets</div></div>'; return; }
+      if (!tickets || !tickets.length) {
+        container.innerHTML = '<div class="empty-state" style="padding:32px"><div class="empty-state-icon"><i class="fas fa-inbox"></i></div><div class="empty-state-title">No tickets found</div><div class="empty-state-text">Try changing your filters.</div></div>';
+        return;
+      }
+
+      container.innerHTML = tickets.map(t => {
+        const mine = t.faculty_id === auth.currentUser.id;
+        const assigned = !!t.faculty_id && !mine;
+        return `
+          <div class="faculty-ticket-card ${assigned?'card-disabled':''}" ${assigned?'':'onclick="window.location.href=\'/ticket.html?id='+t.id+'\'"'}>
+            <div class="ticket-main">
+              <div class="ticket-student">
+                <div class="avatar avatar-sm">${(t.student?.name||'S')[0]}</div>
+                <span>${escHtml(t.student?.name||'Unknown')}</span>
+                <span class="text-sm text-muted-color">${t.ticket_number||''}</span>
+                ${mine?'<span class="badge badge-primary text-xs">Mine</span>':''}
+                ${assigned?'<span class="badge badge-ghost text-xs"><i class="fas fa-lock"></i> Assigned</span>':''}
+              </div>
+              <div class="ticket-title">${escHtml((t.title||'').substring(0,50))}</div>
+              <div class="ticket-meta">
+                <span class="badge badge-${t.status}">${statusLbl[t.status]||t.status}</span>
+                <span class="priority-${t.priority}"><span class="priority-dot"></span>${t.priority}</span>
+                <span>${(t.category||'').replace(/_/g,' ')}</span>
+                <span>${timeAgo(t.created_at)}</span>
+              </div>
+            </div>
+            <div class="ticket-actions">
+              ${assigned
+                ? '<span class="text-xs text-muted-color"><i class="fas fa-lock"></i> Assigned to another faculty</span>'
+                : '<a href="/ticket.html?id='+t.id+'" class="btn btn-sm btn-ghost" onclick="event.stopPropagation()"><i class="fas fa-reply"></i> '+(mine?'Reply':'View')+'</a>'+
+                  (!mine && !t.faculty_id && ['open','assigned'].includes(t.status) ? '<button class="btn btn-sm btn-primary" onclick="event.stopPropagation();assignToMe('+t.id+')"><i class="fas fa-hand-paper"></i> Assign to me</button>' : '')+
+                  (mine && !['resolved','closed'].includes(t.status) ? '<button class="btn btn-sm btn-accent" onclick="event.stopPropagation();resolveTicket('+t.id+')"><i class="fas fa-check"></i> Resolve</button><button class="btn btn-sm btn-ghost" onclick="event.stopPropagation();closeTicket('+t.id+')"><i class="fas fa-times"></i> Close</button>' : '')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function escHtml(s) { const d=document.createElement('div'); d.textContent=s||''; return d.innerHTML; }
+
+    function timeAgo(date) {
+      const s=Math.floor((Date.now()-new Date(date).getTime())/1000);
+      if(s<60)return'just now';const m=Math.floor(s/60);if(m<60)return m+'m';const h=Math.floor(m/60);if(h<24)return h+'h';const d=Math.floor(h/24);return d+'d';
+    }
+
+    async function assignToMe(id) {
+      const { ticketManager } = await import('./assets/js/tickets.js');
+      const r=await ticketManager.assignTicket(id);
+      if(r.error)return alert(r.error);
+      loadTickets();
+    }
+
+    async function resolveTicket(id) {
+      if(!confirm('Resolve this ticket?'))return;
+      const { ticketManager } = await import('./assets/js/tickets.js');
+      const r=await ticketManager.resolveTicket(id);
+      if(r.error)return alert(r.error);
+      loadTickets();
+    }
+
+    async function closeTicket(id) {
+      if(!confirm('Close this ticket?'))return;
+      const { ticketManager } = await import('./assets/js/tickets.js');
+      const r=await ticketManager.closeTicket(id);
+      if(r.error)return alert(r.error);
+      loadTickets();
+    }
+
+    loadTickets();
+
+    $('#ticket-search')?.addEventListener('input', (e) => {
+      const q=e.target.value.toLowerCase();
+      document.querySelectorAll('.faculty-ticket-card').forEach(c => {
+        c.style.display=c.textContent.toLowerCase().includes(q)?'flex':'none';
+      });
+    });
+  </script>
+  <script type="module" src="assets/js/main.js"></script>
+</body>
+</html>

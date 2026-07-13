@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>if(localStorage.getItem('campusdesk_dark')==='true')document.documentElement.classList.add('dark')</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - CampusDesk AI</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/dashboard.css">
+  <link rel="stylesheet" href="assets/css/animations.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.0/dist/umd/supabase.min.js"></script>
+</head>
+<body>
+  <div class="app-layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <a href="/student-dashboard.html" class="sidebar-logo">
+          <div class="sidebar-logo-icon"><i class="fas fa-ticket-alt"></i></div>
+          CampusDesk
+        </a>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">Main</div>
+          <a href="/student-dashboard.html" class="sidebar-link active">
+            <i class="fas fa-chart-pie"></i> Dashboard
+          </a>
+          <a href="/raise-ticket.html" class="sidebar-link">
+            <i class="fas fa-plus-circle"></i> Raise Ticket
+          </a>
+          <a href="/announcements.html" class="sidebar-link">
+            <i class="fas fa-bullhorn"></i> Announcements
+          </a>
+        </div>
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">Support</div>
+          <a href="/profile.html" class="sidebar-link">
+            <i class="fas fa-user"></i> Profile
+          </a>
+          <a href="#" class="sidebar-link logout-btn">
+            <i class="fas fa-sign-out-alt"></i> Sign Out
+          </a>
+        </div>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="sidebar-user">
+          <div class="avatar avatar-sm" id="user-avatar">S</div>
+          <img id="user-avatar-img" class="avatar avatar-sm" style="display:none;">
+          <div class="sidebar-user-info">
+            <div class="sidebar-user-name" id="user-name">Student</div>
+            <div class="sidebar-user-role" id="user-role">Student</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+    <div class="sidebar-overlay"></div>
+
+    <div class="main-content">
+      <header class="main-header">
+        <button class="mobile-menu-btn" aria-label="Toggle menu"><i class="fas fa-bars"></i></button>
+        <div class="main-header-search search-box">
+          <i class="fas fa-search search-icon"></i>
+          <input type="text" class="form-input" placeholder="Search tickets... (Ctrl+K)" aria-label="Search tickets">
+        </div>
+        <div class="main-header-actions">
+          <button class="main-header-btn" id="notif-btn" aria-label="Notifications">
+            <i class="fas fa-bell"></i>
+            <span class="notification-dot" id="notif-badge" style="display:none;">0</span>
+          </button>
+          <button class="main-header-btn" id="ai-chat-toggle" aria-label="AI Assistant">
+            <i class="fas fa-robot"></i>
+          </button>
+        </div>
+      </header>
+
+      <div id="notif-panel" class="dropdown-menu" style="top: 56px; right: 80px; width: 360px; max-height: 480px; overflow-y: auto;">
+        <div style="padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
+          <strong>Notifications</strong>
+          <button id="notif-mark-read" class="btn btn-xs btn-ghost" title="Mark all as read"><i class="fas fa-check-double"></i> Clear all</button>
+        </div>
+        <div id="notif-list"></div>
+      </div>
+
+      <div class="main-body page-enter">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Dashboard</h1>
+            <p class="page-subtitle">Welcome back! Here's your support overview.</p>
+          </div>
+          <div class="page-header-actions">
+            <a href="/raise-ticket.html" class="btn btn-primary">
+              <i class="fas fa-plus"></i> New Ticket
+            </a>
+          </div>
+        </div>
+
+        <div class="stats-grid stagger-children">
+          <div class="stat-card">
+            <div class="stat-icon primary"><i class="fas fa-ticket-alt"></i></div>
+            <div class="stat-info">
+              <div class="stat-label">Total Tickets</div>
+              <div class="stat-value" id="stat-total">0</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon warning"><i class="fas fa-clock"></i></div>
+            <div class="stat-info">
+              <div class="stat-label">Open Tickets</div>
+              <div class="stat-value" id="stat-open">0</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon accent"><i class="fas fa-check-circle"></i></div>
+            <div class="stat-info">
+              <div class="stat-label">Resolved</div>
+              <div class="stat-value" id="stat-resolved">0</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon secondary"><i class="fas fa-spinner"></i></div>
+            <div class="stat-info">
+              <div class="stat-label">In Progress</div>
+              <div class="stat-value" id="stat-pending">0</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="dashboard-grid">
+          <div class="dashboard-card">
+            <div class="dashboard-card-header">
+              <h3 class="dashboard-card-title">Recent Tickets</h3>
+              <a href="#" class="dashboard-card-action">View All</a>
+            </div>
+            <div class="ticket-list" id="recent-tickets">
+              <div class="skeleton skeleton-card"></div>
+              <div class="skeleton skeleton-card" style="height: 80px;"></div>
+              <div class="skeleton skeleton-card" style="height: 80px;"></div>
+            </div>
+          </div>
+
+          <div class="dashboard-card">
+            <div class="dashboard-card-header">
+              <h3 class="dashboard-card-title">Quick Actions</h3>
+            </div>
+            <div class="quick-actions">
+              <a href="/raise-ticket.html" class="quick-action-btn">
+                <i class="fas fa-plus-circle"></i>
+                <span>Raise Ticket</span>
+              </a>
+              <a href="/announcements.html" class="quick-action-btn">
+                <i class="fas fa-bullhorn"></i>
+                <span>Announcements</span>
+              </a>
+              <a href="/profile.html" class="quick-action-btn">
+                <i class="fas fa-user-cog"></i>
+                <span>Edit Profile</span>
+              </a>
+              <a href="#" class="quick-action-btn" onclick="document.getElementById('ai-chat-toggle').click()">
+                <i class="fas fa-robot"></i>
+                <span>AI Help</span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="dashboard-grid">
+          <div class="dashboard-card">
+            <div class="dashboard-card-header">
+              <h3 class="dashboard-card-title">Ticket Activity</h3>
+            </div>
+            <div class="chart-container">
+              <canvas id="ticketChart"></canvas>
+            </div>
+          </div>
+
+          <div class="dashboard-card">
+            <div class="dashboard-card-header">
+              <h3 class="dashboard-card-title">Announcements</h3>
+              <a href="/announcements.html" class="dashboard-card-action">View All</a>
+            </div>
+            <div id="announcements-list">
+              <div class="skeleton skeleton-card" style="height: 80px;"></div>
+              <div class="skeleton skeleton-card" style="height: 80px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ai-assistant-card">
+          <h3><i class="fas fa-sparkles"></i> AI Assistant</h3>
+          <p>Need help with a campus issue? Use our AI assistant to get instant answers, draft tickets, or check for existing solutions.</p>
+          <button class="btn" onclick="document.getElementById('ai-chat-toggle').click()">
+            <i class="fas fa-comment-dots"></i> Open AI Chat
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI Chatbot Panel -->
+  <div class="ai-chat-panel" id="ai-chat-panel">
+    <div class="ai-chat-header">
+      <div class="ai-chat-title">
+        <div class="ai-avatar-sm"><i class="fas fa-robot"></i></div>
+        <span>CampusDesk AI</span>
+      </div>
+      <button class="ai-chat-close" id="ai-chat-close">&times;</button>
+    </div>
+    <div class="ai-chat-messages" id="ai-chat-messages"></div>
+    <div class="ai-chat-input-area">
+      <textarea class="ai-chat-input" id="ai-chat-input" placeholder="Ask me anything..." rows="1"></textarea>
+      <button class="ai-chat-send" id="ai-chat-send"><i class="fas fa-paper-plane"></i></button>
+    </div>
+    <div class="ai-chat-footer">
+      <button class="btn btn-sm btn-ghost" id="ai-create-ticket">
+        <i class="fas fa-ticket-alt"></i> Create Ticket
+      </button>
+    </div>
+  </div>
+
+  <!-- Dark Mode Toggle -->
+  <button class="dark-mode-toggle" id="dark-mode-toggle" aria-label="Toggle dark mode">
+    <i class="fas fa-moon"></i>
+  </button>
+
+  <style>
+    .ai-chat-panel {
+      position: fixed; bottom: 80px; right: 24px; width: 380px; max-height: 560px;
+      background: var(--bg-white); border-radius: var(--radius-2xl);
+      box-shadow: var(--shadow-xl); border: 1px solid var(--border);
+      display: flex; flex-direction: column; z-index: var(--z-modal);
+      transform: translateY(20px) scale(0.95); opacity: 0; visibility: hidden;
+      transition: var(--transition-slow); transform-origin: bottom right;
+      overflow: hidden;
+    }
+    .ai-chat-panel.active { transform: translateY(0) scale(1); opacity: 1; visibility: visible; }
+    .ai-chat-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 20px; border-bottom: 1px solid var(--border);
+      background: linear-gradient(135deg, var(--primary), #7C3AED); color: white;
+    }
+    .ai-chat-title { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+    .ai-avatar-sm {
+      width: 32px; height: 32px; background: rgba(255,255,255,0.2);
+      border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center;
+    }
+    .ai-chat-close {
+      background: none; border: none; color: white; font-size: 24px; cursor: pointer;
+      padding: 4px; line-height: 1; opacity: 0.8;
+    }
+    .ai-chat-close:hover { opacity: 1; }
+    .ai-chat-messages {
+      flex: 1; overflow-y: auto; padding: 16px; display: flex;
+      flex-direction: column; gap: 12px; min-height: 200px; max-height: 320px;
+    }
+    .chat-msg { display: flex; gap: 10px; max-width: 85%; }
+    .chat-msg.user { align-self: flex-end; flex-direction: row-reverse; }
+    .chat-msg-content {
+      padding: 10px 14px; border-radius: var(--radius-lg); font-size: 14px; line-height: 1.5;
+    }
+    .chat-msg.user .chat-msg-content {
+      background: var(--primary); color: white;
+      border-bottom-right-radius: 4px;
+    }
+    .chat-msg.ai .chat-msg-content {
+      background: var(--bg); color: var(--text);
+      border-bottom-left-radius: 4px;
+    }
+    .ai-avatar {
+      width: 32px; height: 32px; background: var(--primary-bg);
+      border-radius: var(--radius-full); display: flex; align-items: center;
+      justify-content: center; color: var(--primary); flex-shrink: 0;
+    }
+    .ai-chat-input-area {
+      display: flex; align-items: flex-end; gap: 8px;
+      padding: 12px 16px; border-top: 1px solid var(--border);
+    }
+    .ai-chat-input {
+      flex: 1; border: 1px solid var(--border); border-radius: var(--radius-md);
+      padding: 8px 12px; font-family: var(--font-primary); font-size: 14px;
+      resize: none; outline: none; max-height: 80px; background: var(--bg);
+      color: var(--text);
+    }
+    .ai-chat-input:focus { border-color: var(--primary); }
+    .ai-chat-send {
+      width: 36px; height: 36px; border: none; background: var(--primary);
+      color: white; border-radius: var(--radius-md); cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; transition: var(--transition);
+    }
+    .ai-chat-send:hover { background: var(--primary-dark); }
+    .ai-chat-footer {
+      padding: 8px 16px; border-top: 1px solid var(--border);
+      display: flex; justify-content: center;
+    }
+    @media (max-width: 480px) {
+      .ai-chat-panel { width: calc(100vw - 32px); right: 16px; bottom: 76px; }
+    }
+  </style>
+
+  <script type="module" src="assets/js/main.js"></script>
+  <script type="module" src="assets/js/student.js"></script>
+</body>
+</html>

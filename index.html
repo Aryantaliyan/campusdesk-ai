@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>if(localStorage.getItem('campusdesk_dark')==='true')document.documentElement.classList.add('dark')</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CampusDesk AI - Intelligent College Ticketing System</title>
+  <meta name="description" content="AI-powered college ticketing system for students and faculty. Raise, track, and resolve complaints intelligently.">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.0/dist/umd/supabase.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <style>
+    .mobile-menu-btn { display: none; }
+    @media (max-width: 768px) {
+      .mobile-menu-btn { display: flex; }
+    }
+  </style>
+</head>
+<body>
+  <div class="landing">
+    <nav class="landing-nav">
+      <a href="/" class="landing-logo">
+        <div class="landing-logo-icon"><i class="fas fa-ticket-alt"></i></div>
+        CampusDesk AI
+      </a>
+      <div class="landing-nav-links">
+        <a href="#features">Features</a>
+        <a href="#how-it-works">How It Works</a>
+        <a href="/login.html" class="btn btn-ghost btn-sm">Sign In</a>
+        <a href="/register.html" class="btn btn-primary btn-sm">Get Started</a>
+      </div>
+    </nav>
+
+    <section class="landing-hero">
+      <div class="landing-hero-content">
+        <div class="landing-hero-badge">
+          <i class="fas fa-sparkles"></i>
+          Powered by AI
+        </div>
+        <h1>
+          Intelligent Ticketing<br>
+          for <span>College Campuses</span>
+        </h1>
+        <p>
+          CampusDesk AI revolutionizes how students and faculty handle campus issues.
+          Raise tickets, track resolutions, and get AI-powered assistance — all in one place.
+        </p>
+        <div class="landing-hero-actions">
+          <a href="/register.html" class="btn btn-primary btn-lg">
+            <i class="fas fa-rocket"></i>
+            Get Started Free
+          </a>
+          <a href="#features" class="btn btn-ghost btn-lg">
+            <i class="fas fa-play-circle"></i>
+            See How It Works
+          </a>
+        </div>
+        <div class="landing-stats">
+          <div class="landing-stat">
+            <div class="landing-stat-value">2s</div>
+            <div class="landing-stat-label">Avg. Response</div>
+          </div>
+          <div class="landing-stat">
+            <div class="landing-stat-value">98%</div>
+            <div class="landing-stat-label">Resolution Rate</div>
+          </div>
+          <div class="landing-stat">
+            <div class="landing-stat-value">10k+</div>
+            <div class="landing-stat-label">Tickets Resolved</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="landing-features" id="features">
+      <div class="section-header">
+        <h2>Everything You Need</h2>
+        <p>AI-powered tools to make campus issue resolution fast and efficient.</p>
+      </div>
+      <div class="features-grid">
+        <div class="feature-card">
+          <div class="feature-icon"><i class="fas fa-robot"></i></div>
+          <h3>AI Assistant</h3>
+          <p>Get instant answers to campus queries. AI helps draft tickets, detect duplicates, and suggest solutions.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon"><i class="fas fa-bolt"></i></div>
+          <h3>Real-time Chat</h3>
+          <p>Communicate with faculty in real-time. Share images, files, and get typing indicators.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon"><i class="fas fa-chart-line"></i></div>
+          <h3>Smart Analytics</h3>
+          <p>Track trends, monitor resolution times, and gain insights with AI-powered dashboard analytics.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon"><i class="fas fa-microphone"></i></div>
+          <h3>Voice Tickets</h3>
+          <p>Describe your issue with voice. AI converts speech to text and creates professional tickets.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon"><i class="fas fa-bell"></i></div>
+          <h3>Smart Notifications</h3>
+          <p>Get real-time updates on ticket status, replies, and campus announcements.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon"><i class="fas fa-shield-alt"></i></div>
+          <h3>Secure & Private</h3>
+          <p>Enterprise-grade security with Supabase authentication and row-level data protection.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="landing-how" id="how-it-works">
+      <div class="section-header">
+        <h2>How It Works</h2>
+        <p>Three simple steps to get your campus issues resolved.</p>
+      </div>
+      <div class="steps">
+        <div class="step">
+          <div class="step-number">1</div>
+          <h3>Raise a Ticket</h3>
+          <p>Describe your issue using text or voice. AI auto-categorizes and prioritizes it.</p>
+        </div>
+        <div class="step">
+          <div class="step-number">2</div>
+          <h3>Track Progress</h3>
+          <p>Monitor your ticket in real-time. Chat with faculty and get status updates.</p>
+        </div>
+        <div class="step">
+          <div class="step-number">3</div>
+          <h3>Get Resolution</h3>
+          <p>Receive a solution, rate the experience, and help improve campus services.</p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="landing-footer">
+      <a href="/" class="landing-logo">
+        <div class="landing-logo-icon"><i class="fas fa-ticket-alt"></i></div>
+        CampusDesk AI
+      </a>
+      <p>&copy; 2026 CampusDesk AI. All rights reserved. Built with ❤️ for better campus experiences.</p>
+    </footer>
+  </div>
+
+  <script type="module" src="assets/js/main.js"></script>
+</body>
+</html>

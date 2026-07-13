@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>if(localStorage.getItem('campusdesk_dark')==='true')document.documentElement.classList.add('dark')</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ticket Details - CampusDesk AI</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/dashboard.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.0/dist/umd/supabase.min.js"></script>
+</head>
+<body>
+  <div class="app-layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <a href="/student-dashboard.html" class="sidebar-logo" id="sidebar-logo-link">
+          <div class="sidebar-logo-icon"><i class="fas fa-ticket-alt"></i></div>
+          CampusDesk
+        </a>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">Main</div>
+          <a href="/student-dashboard.html" class="sidebar-link" id="sidebar-dashboard"><i class="fas fa-chart-pie"></i> Dashboard</a>
+          <a href="/raise-ticket.html" class="sidebar-link"><i class="fas fa-plus-circle"></i> Raise Ticket</a>
+          <a href="/announcements.html" class="sidebar-link"><i class="fas fa-bullhorn"></i> Announcements</a>
+        </div>
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">Account</div>
+          <a href="/profile.html" class="sidebar-link"><i class="fas fa-user"></i> Profile</a>
+          <a href="#" class="sidebar-link logout-btn"><i class="fas fa-sign-out-alt"></i> Sign Out</a>
+        </div>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="sidebar-user">
+          <div class="avatar avatar-sm" id="user-avatar">S</div>
+          <img id="user-avatar-img" class="avatar avatar-sm" style="display:none;">
+          <div class="sidebar-user-info">
+            <div class="sidebar-user-name" id="user-name">Student</div>
+            <div class="sidebar-user-role" id="user-role">Student</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+    <div class="sidebar-overlay"></div>
+
+    <div class="main-content">
+      <header class="main-header">
+        <button class="mobile-menu-btn"><i class="fas fa-bars"></i></button>
+        <div class="main-header-search search-box">
+          <i class="fas fa-search search-icon"></i>
+          <input type="text" class="form-input" placeholder="Search...">
+        </div>
+        <div class="main-header-actions">
+          <button class="main-header-btn" id="notif-btn"><i class="fas fa-bell"></i><span class="notification-dot" style="display:none;">0</span></button>
+        </div>
+      </header>
+
+      <div class="main-body page-enter">
+        <a href="javascript:history.back()" class="btn btn-ghost btn-sm mb-4"><i class="fas fa-arrow-left"></i> Back</a>
+
+        <div id="ticket-content">
+          <div class="skeleton skeleton-card" style="height: 200px;"></div>
+          <div class="skeleton skeleton-card" style="height: 400px; margin-top: 20px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <style>
+    .chat-container {
+      display: flex; flex-direction: column; height: 500px;
+      background: var(--bg); border-radius: var(--radius-lg); overflow: hidden;
+    }
+    .chat-messages {
+      flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .chat-message { display: flex; gap: 10px; max-width: 80%; }
+    .chat-message-own { align-self: flex-end; flex-direction: row-reverse; }
+    .chat-bubble {
+      padding: 10px 14px; border-radius: var(--radius-lg); font-size: 14px; line-height: 1.5;
+    }
+    .chat-message-other .chat-bubble { background: var(--bg-white); border-bottom-left-radius: 4px; }
+    .chat-message-own .chat-bubble { background: var(--primary); color: white; border-bottom-right-radius: 4px; }
+    .chat-sender-name { font-size: 12px; font-weight: 600; margin-bottom: 4px; color: var(--primary); }
+    .chat-message-own .chat-sender-name { color: rgba(255,255,255,0.8); }
+    .chat-text { word-break: break-word; }
+    .chat-time { font-size: 11px; margin-top: 4px; opacity: 0.7; }
+    .chat-attachment { margin-top: 8px; }
+    .chat-image { max-width: 200px; border-radius: var(--radius-sm); cursor: pointer; }
+    .chat-file-link { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--primary); }
+    .chat-input-area {
+      display: flex; align-items: flex-end; gap: 8px; padding: 12px 16px;
+      background: var(--bg-white); border-top: 1px solid var(--border);
+    }
+    .chat-input {
+      flex: 1; border: 1px solid var(--border); border-radius: var(--radius-md);
+      padding: 10px 14px; font-family: var(--font-primary); font-size: 14px;
+      resize: none; outline: none; max-height: 100px;
+    }
+    .chat-input:focus { border-color: var(--primary); }
+    .chat-resolved-banner {
+      display: flex; align-items: center; gap: 12px; padding: 16px 20px;
+      background: var(--accent-bg); border-top: 1px solid var(--border);
+      font-size: 14px; line-height: 1.5;
+    }
+    .chat-resolved-banner a { font-weight: 600; text-decoration: underline; }
+    .status-timeline { position: relative; padding-left: 24px; }
+    .status-timeline::before {
+      content: ''; position: absolute; left: 7px; top: 4px; bottom: 4px;
+      width: 2px; background: var(--border);
+    }
+    .status-step { position: relative; padding-bottom: 16px; }
+    .status-step::before {
+      content: ''; position: absolute; left: -20px; top: 4px;
+      width: 12px; height: 12px; border-radius: 50%;
+      background: var(--border); border: 2px solid var(--bg-white);
+    }
+    .status-step.active::before { background: var(--primary); border-color: var(--primary-bg); }
+    .status-step.completed::before { background: var(--accent); border-color: var(--accent-bg); }
+    .rating-stars { display: flex; gap: 4px; font-size: 24px; cursor: pointer; }
+    .rating-stars i { color: var(--border); transition: var(--transition); }
+    .rating-stars i.active { color: var(--warning); }
+  </style>
+
+  <script type="module">
+    import { supabase } from './assets/js/supabase.js';
+    import { auth } from './assets/js/auth.js';
+    import { ticketManager } from './assets/js/tickets.js';
+    import { chatManager } from './assets/js/chat.js';
+    import { aiManager } from './assets/js/ai.js';
+    import { showToast, sanitizeHTML, capitalize, formatDateTime, formatRelativeTime } from './assets/js/utils.js';
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      await auth.requireAuth();
+
+      const params = new URLSearchParams(window.location.search);
+      const ticketId = params.get('id');
+
+      if (!ticketId) {
+        document.getElementById('ticket-content').innerHTML = '<div class="empty-state"><h2>Ticket not found</h2></div>';
+        return;
+      }
+
+      const profile = auth.profile;
+      if (profile?.name) {
+        document.getElementById('user-name').textContent = profile.name;
+        document.getElementById('user-avatar').textContent = profile.name[0];
+        if (profile.photo) {
+          const img = document.getElementById('user-avatar-img');
+          img.src = profile.photo;
+          img.style.display = 'block';
+          document.getElementById('user-avatar').style.display = 'none';
+        }
+      }
+
+      // Update sidebar links based on role
+      if (profile?.role === 'faculty') {
+        document.getElementById('sidebar-dashboard').href = '/faculty-dashboard.html';
+        document.getElementById('sidebar-logo-link').href = '/faculty-dashboard.html';
+      }
+
+      const { data: ticket, error } = await ticketManager.getTicketById(ticketId);
+
+      if (error || !ticket) {
+        document.getElementById('ticket-content').innerHTML = '<div class="empty-state"><h2>Ticket not found</h2><p>This ticket may have been deleted or you don\'t have access.</p></div>';
+        return;
+      }
+
+      const isFaculty = profile?.role === 'faculty';
+      const isStudent = profile?.role === 'student';
+
+      if (isFaculty && ticket.faculty_id !== profile.id) {
+        // Check if there's a pending transfer to this faculty
+        const { data: pendingTransfer } = await ticketManager.getTransferForTicket(ticketId);
+        const isTransferTarget = pendingTransfer && pendingTransfer.to_faculty_id === profile.id;
+        if (!isTransferTarget) {
+          document.getElementById('ticket-content').innerHTML = '<div class="empty-state"><h2>Access Denied</h2><p>This ticket is not assigned to you.</p></div>';
+          document.getElementById('chat-messages')?.remove();
+          return;
+        }
+      }
+      const isTicketOwner = isFaculty && ticket.faculty_id === profile.id;
+      renderTicket(ticket, isFaculty, isStudent, isTicketOwner);
+
+      // Chat
+      await chatManager.loadChat(ticketId, document.getElementById('chat-messages'));
+      setupChat(ticketId);
+
+      // Faculty: AI suggest reply
+      if (isTicketOwner) {
+        const suggestBtn = document.getElementById('ai-suggest-btn');
+        if (suggestBtn) {
+          suggestBtn.addEventListener('click', async () => {
+            const { data: messages } = await ticketManager.getMessages(ticketId);
+            const context = messages.slice(-5).map(m => m.message).join('\n');
+            const reply = await aiManager.suggestReply(ticket, context);
+            const ci = document.getElementById('chat-input');
+            if (ci) ci.value = reply;
+          });
+        }
+      }
+
+      // Faculty: status controls
+      if (isTicketOwner) {
+        const statusSelect = document.getElementById('status-select');
+        const updateStatusBtn = document.getElementById('update-status-btn');
+
+        if (statusSelect && updateStatusBtn) {
+          updateStatusBtn.addEventListener('click', async () => {
+            const newStatus = statusSelect.value;
+            await ticketManager.changeStatus(ticketId, newStatus);
+            showToast(`Status changed to ${capitalize(newStatus)}`, 'success');
+            setTimeout(() => location.reload(), 1000);
+          });
+        }
+
+        const resolveBtn = document.getElementById('resolve-btn');
+        const closeBtn = document.getElementById('close-btn');
+
+        if (resolveBtn) {
+          resolveBtn.addEventListener('click', async () => {
+            await ticketManager.changeStatus(ticketId, 'resolved');
+            showToast('Ticket resolved', 'success');
+            setTimeout(() => location.reload(), 1000);
+          });
+        }
+        if (closeBtn) {
+          closeBtn.addEventListener('click', async () => {
+            await ticketManager.changeStatus(ticketId, 'closed');
+            showToast('Ticket closed', 'success');
+            setTimeout(() => location.reload(), 1000);
+          });
+        }
+      }
+
+      // Transfer (owner)
+      if (isTicketOwner) {
+        setupTransferButton(ticketId, profile);
+      }
+      // Check for pending transfer + subscribe to realtime changes
+      checkPendingTransfer(ticketId, profile);
+      setupTransferRealtime(ticketId, profile);
+
+      // Rating
+      if (isStudent && (ticket.status === 'resolved' || ticket.status === 'closed')) {
+        const { data: existingRating } = await ticketManager.getRating(ticketId);
+        if (!existingRating) {
+          renderRating(ticketId);
+        }
+      }
+
+      // AI Summary
+      generateSummary(ticket);
+    });
+
+    function renderTicket(ticket, isFaculty, isStudent, isTicketOwner) {
+      const container = document.getElementById('ticket-content');
+      const statusLabels = {
+        open: 'Open', assigned: 'Assigned', in_progress: 'In Progress',
+        waiting_for_student: 'Waiting for Student', resolved: 'Resolved', closed: 'Closed'
+      };
+
+      container.innerHTML = `
+        <div class="dashboard-grid" style="grid-template-columns: 1.5fr 1fr;">
+          <div>
+            <div class="dashboard-card" style="margin-bottom: 24px;">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <span class="badge badge-${ticket.priority} priority-${ticket.priority}">
+                    <span class="priority-dot"></span> ${capitalize(ticket.priority)}
+                  </span>
+                  <span class="badge badge-${ticket.status}" style="margin-left: 8px;">${statusLabels[ticket.status] || capitalize(ticket.status)}</span>
+                </div>
+                <span class="text-sm text-muted-color">#${ticket.ticket_number}</span>
+              </div>
+              <h2 class="page-title" style="font-size: 22px; margin-bottom: 8px;">${sanitizeHTML(ticket.title)}</h2>
+              <p style="line-height: 1.7; color: var(--text-secondary);">${sanitizeHTML(ticket.description)}</p>
+
+              <div class="flex items-center gap-4 mt-6 text-sm text-muted-color">
+                <span><i class="fas fa-folder"></i> ${capitalize(ticket.category?.replace(/_/g, ' '))}</span>
+                <span><i class="fas fa-calendar"></i> Created ${formatRelativeTime(ticket.created_at)}</span>
+                <span><i class="fas fa-clock"></i> Updated ${formatRelativeTime(ticket.updated_at)}</span>
+              </div>
+            </div>
+
+            <div class="dashboard-card">
+              <h3 class="dashboard-card-title mb-4">Conversation</h3>
+              ${isFaculty ? `
+                <div class="flex items-center gap-2 mb-4" id="faculty-actions" style="${isTicketOwner ? '' : 'display:none;'}">
+                  <button class="btn btn-sm btn-ghost" id="ai-suggest-btn"><i class="fas fa-wand-magic-sparkles"></i> AI Suggest Reply</button>
+                  <button class="btn btn-sm btn-accent" id="resolve-btn"><i class="fas fa-check"></i> Resolve</button>
+                  <button class="btn btn-sm btn-ghost" id="close-btn"><i class="fas fa-times"></i> Close</button>
+                  <button class="btn btn-sm btn-ghost" id="transfer-btn"><i class="fas fa-exchange-alt"></i> Transfer</button>
+                </div>
+              ` : ''}
+              ${isFaculty ? '<div id="transfer-status" class="text-sm mb-4"></div>' : ''}
+              <div class="chat-container">
+                <div class="chat-messages" id="chat-messages"></div>
+                ${isStudent && ['resolved','closed'].includes(ticket.status) ? `
+                  <div class="chat-resolved-banner">
+                    <i class="fas fa-check-circle" style="color:var(--accent);font-size:24px;"></i>
+                    <div>
+                      <strong>This ticket is ${ticket.status}</strong>
+                      <p>Resolved by ${sanitizeHTML(ticket.faculty?.name||'Faculty')}. If you still need help, <a href="/raise-ticket.html" class="text-primary">create a new ticket</a>.</p>
+                    </div>
+                  </div>
+                ` : `
+                  <div class="chat-input-area">
+                    <textarea class="chat-input" id="chat-input" placeholder="Type your message..." rows="1"></textarea>
+                    <input type="file" id="chat-file-input" style="display:none;" accept="image/*,.pdf">
+                    <button class="btn btn-sm btn-ghost" id="chat-upload"><i class="fas fa-paperclip"></i></button>
+                    <button class="btn btn-sm btn-primary" id="chat-send"><i class="fas fa-paper-plane"></i></button>
+                  </div>
+                `}
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="dashboard-card" style="margin-bottom: 24px;">
+              <h3 class="dashboard-card-title mb-4">Status Timeline</h3>
+              <div class="status-timeline">
+                <div class="status-step completed">
+                  <div class="text-sm">Ticket Created</div>
+                  <div class="text-xs text-muted-color">${formatRelativeTime(ticket.created_at)}</div>
+                </div>
+                ${ticket.faculty ? `
+                  <div class="status-step ${ticket.status !== 'open' ? 'completed' : 'active'}">
+                    <div class="text-sm">Assigned to Faculty</div>
+                    <div class="text-xs text-muted-color" id="timeline-faculty">${sanitizeHTML(ticket.faculty.name)}</div>
+                  </div>
+                ` : ''}
+                ${ticket.status === 'in_progress' || ticket.status === 'waiting_for_student' || ticket.status === 'resolved' || ticket.status === 'closed' ? `
+                  <div class="status-step ${ticket.status === 'resolved' || ticket.status === 'closed' ? 'completed' : 'active'}">
+                    <div class="text-sm">In Progress</div>
+                  </div>
+                ` : ''}
+                ${ticket.status === 'resolved' || ticket.status === 'closed' ? `
+                  <div class="status-step completed">
+                    <div class="text-sm">Resolved</div>
+                    <div class="text-xs text-muted-color">${formatRelativeTime(ticket.updated_at)}</div>
+                  </div>
+                ` : ''}
+                ${ticket.status === 'closed' ? `
+                  <div class="status-step completed">
+                    <div class="text-sm">Closed</div>
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+
+            <div class="dashboard-card" style="margin-bottom: 24px;">
+              <h3 class="dashboard-card-title mb-4">Details</h3>
+              <div class="flex flex-col gap-3">
+                <div>
+                  <div class="text-xs text-muted-color mb-1">Student</div>
+                  <div class="flex items-center gap-2">
+                    <div class="avatar avatar-sm">${(ticket.student?.name || 'S')[0]}</div>
+                    <div>
+                      <div class="text-sm font-medium">${sanitizeHTML(ticket.student?.name || 'Unknown')}</div>
+                      <div class="text-xs text-muted-color">${sanitizeHTML(ticket.student?.department || '')}</div>
+                    </div>
+                  </div>
+                </div>
+                ${ticket.faculty ? `
+                  <div id="assigned-faculty">
+                    <div class="text-xs text-muted-color mb-1">Assigned Faculty</div>
+                    <div class="flex items-center gap-2">
+                      <div class="avatar avatar-sm">${(ticket.faculty?.name || 'F')[0]}</div>
+                      <div>
+                        <div class="text-sm font-medium">${sanitizeHTML(ticket.faculty.name)}</div>
+                        <div class="text-xs text-muted-color">${sanitizeHTML(ticket.faculty.designation || 'Faculty')}</div>
+                      </div>
+                    </div>
+                  </div>
+                ` : '<div id="assigned-faculty"><div class="text-sm text-muted-color">Not yet assigned</div></div>'}
+                <div class="divider"></div>
+                <div class="text-sm"><span class="text-muted-color">Category:</span> ${capitalize(ticket.category?.replace(/_/g, ' '))}</div>
+                <div class="text-sm"><span class="text-muted-color">Ticket #:</span> ${ticket.ticket_number}</div>
+                ${ticket.sentiment ? `<div class="text-sm"><span class="text-muted-color">Sentiment:</span> ${capitalize(ticket.sentiment)}</div>` : ''}
+              </div>
+            </div>
+
+            ${isFaculty ? `
+              <div class="dashboard-card" id="status-update-card" style="${isTicketOwner ? '' : 'display:none;'}">
+                <h3 class="dashboard-card-title mb-4">Update Status</h3>
+                <div class="flex gap-2">
+                  <select class="form-select" id="status-select" style="flex:1;">
+                    <option value="open" ${ticket.status === 'open' ? 'selected' : ''}>Open</option>
+                    <option value="assigned" ${ticket.status === 'assigned' ? 'selected' : ''}>Assigned</option>
+                    <option value="in_progress" ${ticket.status === 'in_progress' ? 'selected' : ''}>In Progress</option>
+                    <option value="waiting_for_student" ${ticket.status === 'waiting_for_student' ? 'selected' : ''}>Waiting for Student</option>
+                    <option value="resolved" ${ticket.status === 'resolved' ? 'selected' : ''}>Resolved</option>
+                    <option value="closed" ${ticket.status === 'closed' ? 'selected' : ''}>Closed</option>
+                  </select>
+                  <button class="btn btn-sm btn-primary" id="update-status-btn">Update</button>
+                </div>
+              </div>
+            ` : ''}
+
+            <div class="dashboard-card" id="ai-summary-card" style="display:none;">
+              <h3 class="dashboard-card-title mb-4"><i class="fas fa-robot text-primary"></i> AI Summary</h3>
+              <div id="ai-summary-content" class="text-sm" style="line-height: 1.7;"></div>
+            </div>
+
+            <div class="dashboard-card" id="rating-card" style="display:none;">
+              <h3 class="dashboard-card-title mb-4">Rate Resolution</h3>
+              <div id="rating-content"></div>
+            </div>
+          </div>
+        </div>
+      `;
+
+    }
+
+    function setupChat(ticketId) {
+      const cInput = document.getElementById('chat-input');
+      const cSend = document.getElementById('chat-send');
+      const cUpload = document.getElementById('chat-upload');
+      const cFileInput = document.getElementById('chat-file-input');
+      if (!cSend || !cInput) return;
+
+      const sendMsg = async () => {
+        const text = cInput.value.trim();
+        const file = cFileInput?.files?.[0] || null;
+        if (!text && !file) return;
+        cInput.value = '';
+        if (cFileInput) cFileInput.value = '';
+        const { error } = await chatManager.sendMessage(ticketId, text, file);
+        if (error) {
+          showToast('Failed to send: ' + error, 'error');
+        } else {
+          setTimeout(() => chatManager.loadChat(ticketId, document.getElementById('chat-messages')), 300);
+        }
+      };
+
+      cSend.addEventListener('click', sendMsg);
+      cInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMsg(); }
+      });
+      if (cUpload && cFileInput) {
+        cUpload.addEventListener('click', () => cFileInput.click());
+      }
+    }
+
+    async function renderRating(ticketId) {
+      const card = document.getElementById('rating-card');
+      const content = document.getElementById('rating-content');
+      if (!card || !content) return;
+
+      card.style.display = 'block';
+      content.innerHTML = `
+        <div class="rating-stars" id="rating-stars">
+          <i class="fas fa-star" data-rating="1"></i>
+          <i class="fas fa-star" data-rating="2"></i>
+          <i class="fas fa-star" data-rating="3"></i>
+          <i class="fas fa-star" data-rating="4"></i>
+          <i class="fas fa-star" data-rating="5"></i>
+        </div>
+        <textarea class="form-input mt-3" id="rating-feedback" placeholder="Any feedback? (optional)" rows="2" style="resize: none;"></textarea>
+        <button class="btn btn-sm btn-primary mt-3" id="submit-rating">Submit Rating</button>
+      `;
+
+      let selectedRating = 0;
+      const stars = content.querySelectorAll('#rating-stars i');
+      stars.forEach(star => {
+        star.addEventListener('mouseenter', () => {
+          const val = parseInt(star.dataset.rating);
+          stars.forEach((s, i) => s.classList.toggle('active', i < val));
+        });
+        star.addEventListener('mouseleave', () => {
+          stars.forEach((s, i) => s.classList.toggle('active', i < selectedRating));
+        });
+        star.addEventListener('click', () => {
+          selectedRating = parseInt(star.dataset.rating);
+          stars.forEach((s, i) => s.classList.toggle('active', i < selectedRating));
+        });
+      });
+
+      content.querySelector('#submit-rating').addEventListener('click', async () => {
+        if (!selectedRating) {
+          showToast('Please select a rating', 'warning');
+          return;
+        }
+        const feedback = content.querySelector('#rating-feedback').value.trim();
+        await ticketManager.submitRating(ticketId, selectedRating, feedback);
+        showToast('Thank you for your feedback!', 'success');
+        card.style.display = 'none';
+      });
+    }
+
+    async function generateSummary(ticket) {
+      const card = document.getElementById('ai-summary-card');
+      const content = document.getElementById('ai-summary-content');
+      if (!card || !content) return;
+
+      const { data: messages } = await ticketManager.getMessages(ticket.id);
+      if (messages.length > 0) {
+        const summary = await aiManager.generateSummary(ticket, messages);
+        if (summary) {
+          card.style.display = 'block';
+          content.innerHTML = summary;
+        }
+      }
+    }
+
+    async function checkPendingTransfer(ticketId, profile) {
+      const statusEl = document.getElementById('transfer-status');
+      if (!statusEl) return;
+      const { data: pending } = await ticketManager.getTransferForTicket(ticketId);
+      if (!pending) { statusEl.innerHTML = ''; return; }
+
+      if (pending.to_faculty_id === profile.id) {
+        statusEl.innerHTML = `
+          <div class="flex items-center gap-2 p-3" style="background:var(--warning-bg);border-radius:var(--radius-lg);border:1px solid var(--warning);">
+            <i class="fas fa-exchange-alt text-warning"></i>
+            <span style="flex:1;"><strong>${sanitizeHTML(pending.from_faculty?.name || 'Faculty')}</strong> wants to transfer this ticket to you</span>
+            <button class="btn btn-sm btn-accent" id="transfer-accept-btn"><i class="fas fa-check"></i> Accept</button>
+            <button class="btn btn-sm btn-ghost" id="transfer-reject-btn"><i class="fas fa-times"></i> Decline</button>
+          </div>
+        `;
+        document.getElementById('transfer-accept-btn')?.addEventListener('click', () => handleAcceptTransfer(pending.id, profile, ticketId));
+        document.getElementById('transfer-reject-btn')?.addEventListener('click', () => handleRejectTransfer(pending.id, ticketId));
+      } else if (pending.from_faculty_id === profile.id) {
+        statusEl.innerHTML = `
+          <div class="flex items-center gap-2 p-3" style="background:var(--warning-bg);border-radius:var(--radius-lg);border:1px solid var(--warning);">
+            <i class="fas fa-clock text-warning"></i>
+            <span>Transfer requested to <strong>${sanitizeHTML(pending.to_faculty?.name || 'Faculty')}</strong> — awaiting response</span>
+          </div>
+        `;
+      }
+    }
+
+    async function handleAcceptTransfer(requestId, profile, ticketId) {
+      const { error } = await ticketManager.acceptTransfer(requestId);
+      if (error) { showToast('Error: ' + error, 'error'); return; }
+      showToast('Transfer accepted!', 'success');
+      // Re-fetch ticket to get updated faculty_id
+      const { data: ticket } = await ticketManager.getTicketById(ticketId);
+      if (!ticket) return;
+      // Update assigned faculty in details card
+      const facEl = document.getElementById('assigned-faculty');
+      if (facEl) {
+        facEl.innerHTML = ticket.faculty
+          ? `<div class="text-xs text-muted-color mb-1">Assigned Faculty</div>
+             <div class="flex items-center gap-2">
+               <div class="avatar avatar-sm">${(ticket.faculty.name || 'F')[0]}</div>
+               <div>
+                 <div class="text-sm font-medium">${sanitizeHTML(ticket.faculty.name)}</div>
+                 <div class="text-xs text-muted-color">${sanitizeHTML(ticket.faculty.designation || 'Faculty')}</div>
+               </div>
+             </div>`
+          : '<div class="text-sm text-muted-color">Not yet assigned</div>';
+      }
+      // Update timeline
+      const timelineEl = document.getElementById('timeline-faculty');
+      if (timelineEl && ticket.faculty) {
+        timelineEl.textContent = ticket.faculty.name;
+      }
+      // Clear transfer banner
+      const statusEl = document.getElementById('transfer-status');
+      if (statusEl) statusEl.innerHTML = '';
+      // Show action buttons if this faculty now owns the ticket
+      if (ticket.faculty_id === profile.id) {
+        const actionBtns = document.getElementById('faculty-actions');
+        if (actionBtns) actionBtns.style.display = 'flex';
+        const statusCard = document.getElementById('status-update-card');
+        if (statusCard) statusCard.style.display = 'block';
+      }
+    }
+
+    async function handleRejectTransfer(requestId, ticketId) {
+      const { error } = await ticketManager.rejectTransfer(requestId);
+      if (error) { showToast('Error: ' + error, 'error'); return; }
+      showToast('Transfer declined', 'info');
+      const statusEl = document.getElementById('transfer-status');
+      if (statusEl) statusEl.innerHTML = '';
+      // Show transfer button again for the requester
+      const transferBtn = document.getElementById('transfer-btn');
+      if (transferBtn) transferBtn.style.display = '';
+    }
+
+    async function setupTransferButton(ticketId, profile) {
+      const transferBtn = document.getElementById('transfer-btn');
+      if (!transferBtn) return;
+
+      const { data: pending } = await ticketManager.getTransferForTicket(ticketId);
+      if (pending) { transferBtn.style.display = 'none'; return; }
+
+      transferBtn.addEventListener('click', async () => {
+        const modal = document.getElementById('transfer-modal');
+        const select = document.getElementById('transfer-faculty-select');
+        const confirmBtn = document.getElementById('transfer-confirm-btn');
+        const closeBtn = document.getElementById('transfer-modal-close');
+        const cancelBtn = document.getElementById('transfer-cancel-btn');
+
+        const closeModal = () => modal.classList.remove('active');
+        closeBtn?.addEventListener('click', closeModal);
+        cancelBtn?.addEventListener('click', closeModal);
+        modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+
+        select.innerHTML = '<option value="">Loading...</option>';
+        const { data: facultyList } = await ticketManager.getFacultyList();
+        select.innerHTML = '<option value="">Select faculty...</option>'
+          + facultyList.filter(f => f.id !== profile.id).map(f =>
+            `<option value="${f.id}">${sanitizeHTML(f.name)}${f.designation ? ' — ' + sanitizeHTML(f.designation) : ''}</option>`
+          ).join('');
+
+        confirmBtn.onclick = async () => {
+          const toId = select.value;
+          if (!toId) { showToast('Please select a faculty member', 'warning'); return; }
+          confirmBtn.disabled = true;
+          confirmBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending...';
+          const { error } = await ticketManager.requestTransfer(ticketId, toId);
+          confirmBtn.disabled = false;
+          confirmBtn.innerHTML = '<i class="fas fa-exchange-alt"></i> Request Transfer';
+          if (error) { showToast('Error: ' + error, 'error'); return; }
+          showToast('Transfer request sent!', 'success');
+          closeModal();
+          // Update UI without reload
+          transferBtn.style.display = 'none';
+          const statusEl = document.getElementById('transfer-status');
+          if (statusEl) {
+            const { data: fresh } = await ticketManager.getTransferForTicket(ticketId);
+            statusEl.innerHTML = fresh ? `
+              <div class="flex items-center gap-2 p-3" style="background:var(--warning-bg);border-radius:var(--radius-lg);border:1px solid var(--warning);">
+                <i class="fas fa-clock text-warning"></i>
+                <span>Transfer requested to <strong>${sanitizeHTML(fresh.to_faculty?.name || 'Faculty')}</strong> — awaiting response</span>
+              </div>
+            ` : '';
+          }
+        };
+
+        modal.classList.add('active');
+      });
+    }
+
+    function setupTransferRealtime(ticketId, profile) {
+      const channel = supabase.channel(`transfer-${ticketId}`)
+        .on('postgres_changes',
+          { event: '*', schema: 'public', table: 'transfer_requests', filter: `ticket_id=eq.${ticketId}` },
+          () => { checkPendingTransfer(ticketId, profile); }
+        )
+        .subscribe();
+    }
+  </script>
+  <!-- Transfer Modal -->
+  <div class="modal-overlay" id="transfer-modal">
+    <div class="modal" style="max-width:450px;">
+      <div class="modal-header">
+        <h2 class="modal-title">Transfer Ticket</h2>
+        <button class="modal-close" id="transfer-modal-close">&times;</button>
+      </div>
+      <div class="modal-body" style="padding:24px;">
+        <p class="text-sm text-muted-color mb-4">Select a faculty member to transfer this ticket to. They will receive a notification and can accept or decline.</p>
+        <div class="form-group">
+          <label class="form-label">Select Faculty</label>
+          <select class="form-select" id="transfer-faculty-select">
+            <option value="">Loading faculty...</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer" style="display:flex;gap:8px;justify-content:flex-end;padding:16px 24px;border-top:1px solid var(--border);">
+        <button class="btn btn-ghost" id="transfer-cancel-btn">Cancel</button>
+        <button class="btn btn-primary" id="transfer-confirm-btn"><i class="fas fa-exchange-alt"></i> Request Transfer</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const btn = document.querySelector('.mobile-menu-btn');
+      const sidebar = document.querySelector('.sidebar');
+      const overlay = document.querySelector('.sidebar-overlay');
+      if (!btn || !sidebar) return;
+      btn.addEventListener('click', () => { sidebar.classList.toggle('open'); if (overlay) overlay.classList.toggle('active'); });
+      if (overlay) overlay.addEventListener('click', () => { sidebar.classList.remove('open'); overlay.classList.remove('active'); });
+    });
+  </script>
+  <script type="module" src="assets/js/main.js"></script>
+</body>
+</html>
