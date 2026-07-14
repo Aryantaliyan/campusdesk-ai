@@ -1441,9 +1441,17 @@
   .problem-card-inner { flex-wrap: wrap; }
   .card-actions { flex-direction: row; padding: 6px 12px; border-left: none; border-top: 1px solid var(--border); width: 100%; justify-content: space-around; }
 
+  #ticket-content .dashboard-grid { grid-template-columns: 1fr !important; }
+  #ticket-content .flex.items-center.gap-2.mb-4 { flex-wrap: wrap; }
+  #ticket-content .flex.items-center.gap-2.mb-4 .btn { flex: 1; min-width: 0; justify-content: center; font-size: 12px; padding: 6px 10px; }
+  #ticket-content .flex.items-center.gap-4.mt-6 { flex-wrap: wrap; gap: 8px; }
+  #ticket-content .flex.items-center.gap-4.mt-6 span { font-size: 12px; }
   .chat-container { height: 350px; }
   .chat-message { max-width: 90%; }
   .chat-image { max-width: 150px; }
+  .status-timeline { padding-left: 20px; }
+  .status-step { padding-bottom: 12px; }
+  #ticket-content h2.page-title { font-size: 18px !important; }
 
   .dashboard-card { padding: 16px; }
   .dashboard-card-title { font-size: 16px; }
