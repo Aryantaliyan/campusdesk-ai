@@ -611,3 +611,51 @@
   font-size: 12px;
   color: var(--text-secondary);
 }
+
+@media (max-width: 768px) {
+  .quick-actions { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .quick-action-btn { padding: 14px 12px; }
+  .quick-action-btn i { font-size: 20px; }
+  .quick-action-btn span { font-size: 12px; }
+
+  .dept-activity-name { width: 100px; font-size: 12px; }
+  .event-item { flex-direction: column; align-items: flex-start; gap: 8px; }
+
+  .faculty-ticket-panel { gap: 8px; }
+  .faculty-ticket-card { padding: 12px; gap: 8px; }
+  .faculty-ticket-card .ticket-title { font-size: 14px; }
+  .faculty-ticket-card .ticket-student { font-size: 13px; flex-wrap: wrap; }
+
+  .dashboard-card { padding: 16px; }
+  .dashboard-card-header { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .dashboard-card-title { font-size: 16px; }
+  .dashboard-card-action { font-size: 12px; }
+
+  .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+
+  .ticket-item { padding: 10px; gap: 10px; }
+  .ticket-item-title { font-size: 13px; }
+  .ticket-item-meta { flex-wrap: wrap; }
+  .ticket-item-time { margin-left: 0; }
+
+  .ai-insight-item { padding: 10px; }
+
+  .event-date { width: 40px; }
+  .event-date-day { font-size: 16px; }
+
+  .priority-indicator { font-size: 12px; }
+}
+
+@media (max-width: 480px) {
+  .quick-actions { grid-template-columns: 1fr 1fr; gap: 6px; }
+  .quick-action-btn { padding: 12px 8px; }
+  .quick-action-btn i { font-size: 18px; }
+  .stats-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .faculty-ticket-card { padding: 10px; }
+  .faculty-ticket-card .ticket-main { min-width: 0; }
+}
+
+@media (min-width: 769px) and (max-width: 1024px) {
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .dashboard-grid { gap: 20px; }
+}

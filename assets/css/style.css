@@ -78,6 +78,11 @@
   background: var(--bg);
 }
 
+.landing-nav-links a.btn-primary { color: white; }
+.landing-nav-links a.btn-primary:hover { color: white; }
+.dark .landing-nav-links a.btn-primary,
+.dark .landing-nav-links a.btn-primary:hover { color: white; }
+
 .landing-hero {
   min-height: 100vh;
   display: flex;
@@ -203,6 +208,7 @@
 .landing-features {
   padding: 100px 24px;
   background: var(--bg);
+  scroll-margin-top: 80px;
 }
 
 .section-header {
@@ -279,6 +285,7 @@
 .landing-how {
   padding: 100px 24px;
   background: var(--bg-white);
+  scroll-margin-top: 80px;
 }
 
 .steps {
@@ -1363,4 +1370,133 @@
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
+}
+
+/* ===== COMPREHENSIVE MOBILE RESPONSIVE ===== */
+@media (max-width: 768px) {
+  .main-body { padding: 16px; }
+  .main-header { padding: 10px 16px; gap: 8px; }
+  .main-header-search { max-width: none; flex: 1; }
+  .main-header-search input { font-size: 13px; padding: 8px 12px 8px 32px; }
+  .main-header-search .search-icon { left: 10px; font-size: 13px; }
+  .main-header-actions { gap: 4px; }
+  .main-content { margin-left: 0; }
+
+  .page-title { font-size: 22px; }
+  .page-subtitle { font-size: 13px; }
+  .page-header { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .page-header-actions { width: 100%; }
+  .page-header-actions .btn { flex: 1; justify-content: center; }
+
+  .auth-page { padding: 16px; }
+  .auth-container { max-width: 100%; }
+  .auth-card { padding: 20px; border-radius: var(--radius-lg); }
+  .auth-header h1 { font-size: 20px; }
+  .auth-header p { font-size: 13px; }
+
+  .landing-hero { padding: 100px 16px 60px; }
+  .landing-hero h1 { font-size: clamp(28px, 8vw, 36px); }
+  .landing-hero p { font-size: 15px; }
+  .landing-hero-actions { flex-direction: column; width: 100%; }
+  .landing-hero-actions .btn { width: 100%; justify-content: center; }
+  .landing-stats { gap: 16px; flex-wrap: wrap; }
+  .landing-stat { flex: 1; min-width: 80px; }
+  .landing-stat-value { font-size: 28px; }
+  .landing-stat-label { font-size: 12px; }
+  .landing-nav { padding: 12px 16px; }
+  .landing-logo { font-size: 18px; }
+  .landing-logo-icon { width: 32px; height: 32px; font-size: 15px; }
+
+  .features-grid { gap: 16px; }
+  .feature-card { padding: 24px 20px; }
+  .section-header { margin-bottom: 32px; }
+  .section-header h2 { font-size: clamp(24px, 6vw, 30px); }
+
+  .steps { gap: 24px; }
+  .step { max-width: 100%; }
+
+  #notif-panel { width: calc(100vw - 32px) !important; right: 16px !important; top: 56px !important; max-height: 400px !important; }
+  .dark-mode-toggle { bottom: 16px; right: 16px; width: 42px; height: 42px; font-size: 17px; }
+
+  .page-tabs { flex-wrap: wrap; }
+  .page-tabs .btn { flex: 1; min-width: 0; font-size: 12px; padding: 6px 10px; }
+  .tab-btn { flex: 1; min-width: 0; font-size: 12px; padding: 6px 10px; }
+
+  .modal { padding: 20px; width: calc(100% - 32px); max-width: none; }
+  .modal-footer { flex-direction: column; }
+  .modal-footer .btn { width: 100%; justify-content: center; }
+
+  .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .stat-card { padding: 14px; gap: 12px; }
+  .stat-icon { width: 36px; height: 36px; font-size: 16px; }
+  .stat-value { font-size: 22px; }
+
+  .toolbar { flex-direction: column; align-items: stretch; }
+  .toolbar-search { min-width: 0; }
+  .toolbar-select { width: 100%; }
+  .sort-btn { flex: 1; justify-content: center; }
+
+  .vote-strip { min-width: 40px; padding: 10px 6px; }
+  .card-body { padding: 10px 12px; }
+  .problem-card-inner { flex-wrap: wrap; }
+  .card-actions { flex-direction: row; padding: 6px 12px; border-left: none; border-top: 1px solid var(--border); width: 100%; justify-content: space-around; }
+
+  .chat-container { height: 350px; }
+  .chat-message { max-width: 90%; }
+  .chat-image { max-width: 150px; }
+
+  .dashboard-card { padding: 16px; }
+  .dashboard-card-title { font-size: 16px; }
+  .dashboard-grid { gap: 16px; }
+
+  .faculty-ticket-card .ticket-main { min-width: 0; }
+  .faculty-ticket-card .ticket-actions { width: 100%; justify-content: flex-start; }
+
+  .announcement-page-item { padding: 16px; }
+  .announcement-actions { position: static; margin-top: 8px; }
+  .announcement-actions button { opacity: 1; }
+
+  .ai-chat-panel { width: calc(100vw - 16px) !important; right: 8px !important; bottom: 76px !important; }
+  .main-body .dashboard-card[style*="max-width: 720px"] { max-width: 100% !important; }
+  .main-body .dashboard-card[style*="max-width: 600px"] { max-width: 100% !important; margin: 0 !important; }
+
+  .ticket-item { padding: 12px; }
+  .ticket-item-meta { flex-wrap: wrap; }
+
+  .grid-2, .grid-3, .grid-4 { gap: 12px; }
+  .ai-assistant-card { padding: 20px; }
+  .ai-assistant-card h3 { font-size: 18px; }
+
+  .chart-container { height: 200px; }
+  .chart-container-sm { height: 180px; }
+}
+
+@media (max-width: 480px) {
+  .main-body { padding: 12px; }
+  .main-header { padding: 8px 12px; }
+  .page-title { font-size: 18px; }
+  .stats-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stat-card { padding: 12px; }
+  .stat-value { font-size: 18px; }
+  .stat-label { font-size: 11px; }
+  .stat-icon { width: 32px; height: 32px; font-size: 14px; }
+  .landing-hero h1 { font-size: clamp(24px, 7vw, 28px); }
+  .landing-stat { min-width: 70px; }
+  .landing-stat-value { font-size: 22px; }
+  .modal { padding: 16px; border-radius: var(--radius-lg); }
+  .auth-card { padding: 16px; }
+  .feature-card { padding: 20px 16px; }
+  #notif-panel { width: calc(100vw - 24px) !important; right: 12px !important; max-height: 360px !important; }
+  .landing-nav-links.open { padding: 70px 16px 16px; }
+}
+
+@media (max-width: 360px) {
+  .stats-grid { grid-template-columns: 1fr; }
+  .main-header-actions .main-header-btn { width: 32px; height: 32px; font-size: 15px; }
+}
+
+@media (min-width: 769px) and (max-width: 1024px) {
+  .main-body { padding: 20px 24px; }
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .dashboard-grid { gap: 20px; }
 }
