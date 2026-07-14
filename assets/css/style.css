@@ -1441,14 +1441,23 @@
   .problem-card-inner { flex-wrap: wrap; }
   .card-actions { flex-direction: row; padding: 6px 12px; border-left: none; border-top: 1px solid var(--border); width: 100%; justify-content: space-around; }
 
+  .main-body { overflow-x: hidden; }
+  #ticket-content { max-width: 100%; overflow-x: hidden; }
   #ticket-content .dashboard-grid { grid-template-columns: 1fr !important; }
-  #ticket-content .flex.items-center.gap-2.mb-4 { flex-wrap: wrap; }
-  #ticket-content .flex.items-center.gap-2.mb-4 .btn { flex: 1; min-width: 0; justify-content: center; font-size: 12px; padding: 6px 10px; }
+  #ticket-content .dashboard-grid > div { min-width: 0; max-width: 100%; }
+  #ticket-content .dashboard-card { max-width: 100%; overflow-x: hidden; }
+  #ticket-content .flex.items-center.gap-2.mb-4 { flex-wrap: wrap; gap: 6px; }
+  #ticket-content .flex.items-center.gap-2.mb-4 .btn { white-space: normal; flex: 1; min-width: 0; font-size: 11px; padding: 5px 8px; justify-content: center; word-break: break-word; }
+  #ticket-content .dashboard-card .flex.items-center.justify-between.mb-4 { flex-wrap: wrap; gap: 6px; }
+  #ticket-content .dashboard-card .flex.items-center.justify-between.mb-4 .badge { margin-left: 0 !important; }
   #ticket-content .flex.items-center.gap-4.mt-6 { flex-wrap: wrap; gap: 8px; }
   #ticket-content .flex.items-center.gap-4.mt-6 span { font-size: 12px; }
-  .chat-container { height: 350px; }
-  .chat-message { max-width: 90%; }
-  .chat-image { max-width: 150px; }
+  .chat-container { height: 350px !important; max-width: 100% !important; }
+  .chat-messages { padding: 12px !important; }
+  .chat-input-area { padding: 10px 12px !important; }
+  .chat-message { max-width: 95% !important; }
+  .chat-image { max-width: 120px !important; }
+  .chat-resolved-banner { padding: 12px 16px !important; font-size: 13px !important; flex-direction: column !important; text-align: center !important; }
   .status-timeline { padding-left: 20px; }
   .status-step { padding-bottom: 12px; }
   #ticket-content h2.page-title { font-size: 18px !important; }
