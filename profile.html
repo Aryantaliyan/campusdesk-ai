@@ -140,8 +140,10 @@
       // Update sidebar
       const isFaculty = profile.role === 'faculty';
       if (isFaculty) {
-        document.getElementById('sidebar-dashboard').href = '/faculty-dashboard.html';
-        document.getElementById('sidebar-logo-link').href = '/faculty-dashboard.html';
+        const sd = document.getElementById('sidebar-dashboard');
+        if (sd) sd.href = '/faculty-dashboard.html';
+        const ll = document.getElementById('sidebar-logo-link');
+        if (ll) ll.href = '/faculty-dashboard.html';
       }
 
       // User info

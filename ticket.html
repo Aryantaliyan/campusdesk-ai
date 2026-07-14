@@ -155,10 +155,12 @@
         }
       }
 
-      // Update sidebar links based on role
+      // Update sidebar links based on role (main.js setupSidebar handles this, but guard for race)
       if (profile?.role === 'faculty') {
-        document.getElementById('sidebar-dashboard').href = '/faculty-dashboard.html';
-        document.getElementById('sidebar-logo-link').href = '/faculty-dashboard.html';
+        const db = document.getElementById('sidebar-dashboard');
+        if (db) db.href = '/faculty-dashboard.html';
+        const ll = document.getElementById('sidebar-logo-link');
+        if (ll) ll.href = '/faculty-dashboard.html';
       }
 
       const { data: ticket, error } = await ticketManager.getTicketById(ticketId);

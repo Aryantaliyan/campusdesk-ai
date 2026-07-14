@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>if(localStorage.getItem('campusdesk_dark')==='true')document.documentElement.classList.add('dark')</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Common Problems - CampusDesk AI</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/dashboard.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.0/dist/umd/supabase.min.js"></script>
+  <style>
+    .stats-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:14px; margin-bottom:24px; }
+    .stat-card { background:var(--bg-white); border:1px solid var(--border); border-radius:var(--radius-lg); padding:16px 20px; display:flex; align-items:center; gap:14px; transition:border-color 0.2s; }
+    .stat-card:hover { border-color:var(--primary); }
+    .stat-icon { width:40px; height:40px; border-radius:var(--radius-md); display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; }
+    .stat-info { display:flex; flex-direction:column; }
+    .stat-value { font-size:22px; font-weight:700; color:var(--text-color); line-height:1.2; }
+    .stat-label { font-size:12px; color:var(--text-muted); margin-top:2px; }
+    .toolbar { display:flex; align-items:center; gap:12px; margin-bottom:20px; flex-wrap:wrap; }
+    .toolbar-search { flex:1; min-width:200px; position:relative; }
+    .toolbar-search input { width:100%; padding:9px 14px 9px 36px; border:1px solid var(--border); border-radius:var(--radius-md); background:var(--bg-white); color:var(--text-color); font-size:13px; outline:none; transition:border-color 0.2s; }
+    .toolbar-search input:focus { border-color:var(--primary); }
+    .toolbar-search i { position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--text-muted); font-size:14px; }
+    .problem-card { margin-bottom:12px; border-radius:var(--radius-lg); background:var(--bg-white); border:1px solid var(--border); overflow:hidden; transition:box-shadow 0.2s,border-color 0.2s; width:100%; }
+    .problem-card:hover { border-color:var(--primary); box-shadow:0 2px 12px rgba(79,70,229,0.08); }
+    .problem-card-inner { display:flex; align-items:stretch; cursor:pointer; }
+    .vote-strip { display:flex; flex-direction:column; align-items:center; gap:4px; padding:14px 8px; min-width:48px; flex-shrink:0; border-right:1px solid var(--border); transition:background 0.2s; }
+    .vote-btn { width:30px; height:30px; border-radius:6px; border:1px solid var(--border); background:transparent; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all 0.2s; padding:0; }
+    .vote-btn:hover { border-color:var(--primary); background:var(--primary-bg); }
+    .vote-btn:hover i { color:var(--primary); }
+    .vote-btn.voted { border-color:var(--primary); background:var(--primary); }
+    .vote-btn.voted i { color:#fff; }
+    .vote-count { font-size:15px; font-weight:700; line-height:1; }
+    .card-body { flex:1; min-width:0; padding:14px 16px; }
+    .card-actions { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:0 10px; border-left:1px solid var(--border); gap:4px; }
+    .voters-btn { background:none; border:none; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 4px; border-radius:var(--radius-md); transition:all 0.2s; color:var(--text-muted); }
+    .voters-btn:hover { background:var(--primary-bg); color:var(--primary); }
+    .voters-btn:hover i { color:var(--primary); }
+    .voters-btn i { font-size:15px; transition:color 0.2s; }
+    .voters-btn span { font-size:9px; transition:color 0.2s; }
+    .badge-pill { font-size:10px; padding:1px 7px; border-radius:var(--radius-full); font-weight:600; letter-spacing:0.3px; display:inline-flex; align-items:center; gap:3px; }
+    .expand-hint { font-size:11px; color:var(--text-muted); }
+    .expand-hint i { font-size:10px; transition:transform 0.2s; }
+    .problem-card:hover .expand-hint i { transform:translateY(1px); }
+    .problem-detail { animation:fadeSlide 0.2s ease; }
+    .del-btn { margin-left:auto; border:none; background:none; cursor:pointer; color:var(--danger); padding:2px 4px; font-size:13px; opacity:0.4; transition:opacity 0.2s; }
+    .del-btn:hover { opacity:1; }
+    @keyframes fadeSlide { from { opacity:0; max-height:0; } to { opacity:1; max-height:800px; } }
+    .comment-item { display:flex; gap:10px; padding:10px 0; border-bottom:1px solid var(--border); }
+    .comment-item:last-child { border-bottom:none; }
+    .comment-avatar { flex-shrink:0; width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:600; }
+    .comment-body { flex:1; min-width:0; }
+    .comment-header { display:flex; align-items:center; gap:8px; margin-bottom:2px; }
+    .comment-name { font-size:12px; font-weight:600; color:var(--text-color); }
+    .comment-time { font-size:11px; color:var(--text-muted); margin-left:auto; }
+    .comment-text { font-size:13px; line-height:1.5; color:var(--text-color); }
+    .dark .problem-card { background:var(--bg-white); }
+    .dark .stat-card { background:var(--bg-white); }
+    .discussion-label { font-size:12px; font-weight:600; color:var(--text-muted); margin-bottom:10px; text-transform:uppercase; letter-spacing:0.5px; display:flex; align-items:center; gap:8px; }
+    .discussion-label::after { content:''; flex:1; height:1px; background:var(--border); }
+    .toolbar-select { padding:9px 32px 9px 14px; border:1px solid var(--border); border-radius:var(--radius-md); background:var(--bg-white); color:var(--text-color); font-size:13px; outline:none; cursor:pointer; transition:border-color 0.2s; -webkit-appearance:none; appearance:none; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236B7280' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 10px center; }
+    .toolbar-select:focus { border-color:var(--primary); }
+    .sort-btn { padding:7px 14px; border:1px solid var(--border); border-radius:var(--radius-md); background:var(--bg-white); color:var(--text-muted); font-size:13px; cursor:pointer; transition:all 0.2s; display:inline-flex; align-items:center; gap:6px; }
+    .sort-btn:hover { border-color:var(--primary); color:var(--primary); }
+    .sort-btn.active { border-color:var(--primary); background:var(--primary-bg); color:var(--primary); font-weight:500; }
+    .empty-state { padding:60px 20px; text-align:center; }
+    .empty-state-icon { width:64px; height:64px; border-radius:var(--radius-full); background:var(--primary-bg); display:flex; align-items:center; justify-content:center; margin:0 auto 16px; font-size:28px; color:var(--primary); }
+    .empty-state h3 { font-size:18px; font-weight:600; color:var(--text-color); margin:0 0 6px; }
+    .empty-state p { font-size:14px; color:var(--text-muted); margin:0; }
+    .faculty-response-box { background:var(--bg-white); border-radius:var(--radius-lg); padding:14px 16px; margin-bottom:14px; border-left:3px solid var(--primary); box-shadow:0 1px 3px rgba(0,0,0,0.04); }
+    .faculty-response-box .label { font-size:11px; color:var(--primary); font-weight:600; margin-bottom:6px; display:flex; align-items:center; gap:6px; text-transform:uppercase; letter-spacing:0.5px; }
+    .faculty-response-box .text { font-size:13px; line-height:1.6; color:var(--text-color); }
+  </style>
+</head>
+<body>
+  <div class="app-layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <a href="/student-dashboard.html" class="sidebar-logo" id="sidebar-logo-link">
+          <div class="sidebar-logo-icon"><i class="fas fa-ticket-alt"></i></div>
+          CampusDesk
+        </a>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">Main</div>
+          <a href="/student-dashboard.html" class="sidebar-link" id="sidebar-dashboard"><i class="fas fa-chart-pie"></i> Dashboard</a>
+          <a href="/raise-ticket.html" class="sidebar-link"><i class="fas fa-plus-circle"></i> Raise Ticket</a>
+          <a href="/common-problems.html" class="sidebar-link active"><i class="fas fa-lightbulb"></i> Common Problems</a>
+          <a href="/announcements.html" class="sidebar-link"><i class="fas fa-bullhorn"></i> Announcements</a>
+        </div>
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">Account</div>
+          <a href="/profile.html" class="sidebar-link"><i class="fas fa-user"></i> Profile</a>
+          <a href="#" class="sidebar-link logout-btn"><i class="fas fa-sign-out-alt"></i> Sign Out</a>
+        </div>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="sidebar-user">
+          <div class="avatar avatar-sm" id="user-avatar">S</div>
+          <img id="user-avatar-img" class="avatar avatar-sm" style="display:none;">
+          <div class="sidebar-user-info">
+            <div class="sidebar-user-name" id="user-name">Student</div>
+            <div class="sidebar-user-role" id="user-role">Student</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+    <div class="sidebar-overlay"></div>
+
+    <div class="main-content">
+      <header class="main-header">
+        <button class="mobile-menu-btn" aria-label="Toggle menu"><i class="fas fa-bars"></i></button>
+        <div class="main-header-search search-box" style="max-width:360px;">
+          <i class="fas fa-search search-icon"></i>
+          <input type="text" class="form-input" placeholder="Search problems..." id="problem-search">
+        </div>
+        <div class="main-header-actions">
+          <button class="main-header-btn" id="notif-btn" aria-label="Notifications">
+            <i class="fas fa-bell"></i>
+            <span class="notification-dot" id="notif-badge" style="display:none;">0</span>
+          </button>
+          <button class="main-header-btn" id="ai-chat-toggle" aria-label="AI Assistant"><i class="fas fa-robot"></i></button>
+        </div>
+      </header>
+
+      <div id="notif-panel" class="dropdown-menu" style="top:56px;right:80px;width:360px;max-height:480px;overflow-y:auto;">
+        <div style="padding:12px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+          <strong>Notifications</strong>
+          <button id="notif-mark-read" class="btn btn-xs btn-ghost" title="Mark all as read"><i class="fas fa-check-double"></i> Clear all</button>
+        </div>
+        <div id="notif-list"></div>
+      </div>
+
+      <div class="main-body page-enter">
+        <div class="page-header" style="margin-bottom:20px;">
+          <div>
+            <h1 class="page-title">Common Problems</h1>
+            <p class="page-subtitle">Report issues and upvote problems others are facing.</p>
+          </div>
+          <div class="page-header-actions">
+            <button class="btn btn-primary" id="create-problem-btn" onclick="openModal('create-modal')"><i class="fas fa-plus"></i> Report a Problem</button>
+            <button class="btn btn-ghost" onclick="loadProblems()" title="Refresh"><i class="fas fa-sync-alt"></i></button>
+          </div>
+        </div>
+
+        <div class="stats-grid" id="stats-bar"></div>
+
+        <div class="toolbar">
+          <div class="toolbar-search">
+            <i class="fas fa-search"></i>
+            <input type="text" id="toolbar-search" placeholder="Search problems..." oninput="filterCards(this.value)">
+          </div>
+          <select id="filter-category" class="toolbar-select" onchange="loadProblems()">
+            <option value="">All Categories</option>
+            <option value="academic">Academic</option>
+            <option value="examination">Examination</option>
+            <option value="hostel">Hostel</option>
+            <option value="transport">Transport</option>
+            <option value="library">Library</option>
+            <option value="it_support">IT Support</option>
+            <option value="scholarship">Scholarship</option>
+            <option value="accounts">Accounts</option>
+            <option value="placement">Placement</option>
+            <option value="classroom_maintenance">Classroom</option>
+            <option value="general_complaint">General</option>
+          </select>
+          <button class="sort-btn active" data-sort="votes" onclick="setSort('votes')"><i class="fas fa-arrow-up"></i> Top</button>
+          <button class="sort-btn" data-sort="newest" onclick="setSort('newest')"><i class="fas fa-clock"></i> Newest</button>
+        </div>
+
+        <div id="problems-list">
+          <div class="skeleton skeleton-card" style="height:80px;"></div>
+          <div class="skeleton skeleton-card" style="height:80px;"></div>
+          <div class="skeleton skeleton-card" style="height:80px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Problem Modal -->
+  <div class="modal-overlay" id="create-modal">
+    <div class="modal" style="max-width:520px;">
+      <div class="modal-header">
+        <h3>Report a Problem</h3>
+        <button class="modal-close" onclick="closeModal('create-modal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Title</label>
+          <input type="text" id="problem-title" class="form-input" placeholder="Brief title of the problem" maxlength="200" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <textarea id="problem-desc" class="form-textarea" placeholder="Describe the problem in detail..." rows="4" required></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Category</label>
+          <select id="problem-category" class="form-select" required>
+            <option value="">Select category</option>
+            <option value="academic">Academic</option>
+            <option value="examination">Examination</option>
+            <option value="hostel">Hostel</option>
+            <option value="transport">Transport</option>
+            <option value="library">Library</option>
+            <option value="it_support">IT Support</option>
+            <option value="scholarship">Scholarship</option>
+            <option value="accounts">Accounts</option>
+            <option value="placement">Placement</option>
+            <option value="classroom_maintenance">Classroom</option>
+            <option value="general_complaint">General</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="d-flex align-items-center gap-2" style="cursor:pointer;">
+            <input type="checkbox" id="problem-anonymous">
+            <span>Post anonymously</span>
+            <span class="text-xs text-muted-color">(Your name and voters won't be visible)</span>
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeModal('create-modal')">Cancel</button>
+        <button class="btn btn-primary" id="submit-problem-btn" onclick="createProblem()">Submit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Voters Modal -->
+  <div class="modal-overlay" id="voters-modal">
+    <div class="modal" style="max-width:400px;">
+      <div class="modal-header">
+        <h3>Voters</h3>
+        <button class="modal-close" onclick="closeModal('voters-modal')">&times;</button>
+      </div>
+      <div class="modal-body" id="voters-list">
+        <div class="text-center text-muted-color">Loading...</div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="assets/js/commonProblems.js"></script>
+  <script>
+    function $(s) { return document.querySelector(s); }
+    function $$(s) { return document.querySelectorAll(s); }
+
+    let currentUserId = null;
+    let currentUserRole = null;
+    let currentSort = 'votes';
+    let allProblems = [];
+
+    const priorityLbl = (v) => {
+      if (v >= 10) return { label: 'Trending', cls: 'badge-danger' };
+      if (v >= 3) return { label: 'Popular', cls: 'badge-warning' };
+      return { label: 'New', cls: 'badge-ghost' };
+    };
+    const catLbl = (c) => (c||'').replace(/_/g,' ').replace(/\b\w/g, l => l.toUpperCase());
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const btn = document.querySelector('.mobile-menu-btn');
+      const sidebar = document.querySelector('.sidebar');
+      const overlay = document.querySelector('.sidebar-overlay');
+      if (btn && sidebar) {
+        btn.addEventListener('click', () => { sidebar.classList.toggle('open'); if (overlay) overlay.classList.toggle('active'); });
+        if (overlay) overlay.addEventListener('click', () => { sidebar.classList.remove('open'); overlay.classList.remove('active'); });
+      }
+
+      const authMod = await import('./assets/js/auth.js');
+      await authMod.auth.init();
+      if (!authMod.auth.currentUser) return;
+      currentUserId = authMod.auth.currentUser.id;
+
+      const profile = authMod.auth.profile || authMod.auth.currentUser.user_metadata || {};
+      currentUserRole = profile.role || authMod.auth.currentUser.user_metadata?.role || 'student';
+      setupUserInfo(profile);
+
+      if (currentUserRole !== 'student') {
+        const btnEl = $('#create-problem-btn');
+        if (btnEl) btnEl.style.display = 'none';
+      }
+
+      loadProblems();
+      setupRealtime();
+    });
+
+    function setupUserInfo(profile) {
+      const nameEl = $('#user-name');
+      const roleEl = $('#user-role');
+      const avatarEl = $('#user-avatar');
+      const avatarImg = $('#user-avatar-img');
+      const role = profile.role || currentUserRole || 'student';
+      if (nameEl) nameEl.textContent = profile?.name || (role === 'faculty' ? 'Faculty' : 'Student');
+      if (roleEl) roleEl.textContent = role === 'faculty' ? (profile?.designation || 'Faculty') : 'Student';
+      if (avatarEl) avatarEl.textContent = (profile?.name || (role === 'faculty' ? 'F' : 'S'))[0];
+      if (avatarImg && profile?.photo) {
+        avatarImg.src = profile.photo;
+        avatarImg.style.display = 'block';
+        if (avatarEl) avatarEl.style.display = 'none';
+      }
+    }
+
+    function renderStats(problems) {
+      const total = problems.length;
+      const votes = problems.reduce((s, p) => s + (p.vote_count || 0), 0);
+      const resolved = problems.filter(p => p.faculty_response || p.acknowledged_at).length;
+      const myVotes = problems.filter(p => p.has_voted).length;
+      $('#stats-bar').innerHTML = `
+        <div class="stat-card"><div class="stat-icon" style="background:var(--primary-bg);color:var(--primary);"><i class="fas fa-lightbulb"></i></div><div class="stat-info"><div class="stat-value">${total}</div><div class="stat-label">Total Problems</div></div></div>
+        <div class="stat-card"><div class="stat-icon" style="background:rgba(245,158,11,0.12);color:var(--warning);"><i class="fas fa-arrow-up"></i></div><div class="stat-info"><div class="stat-value">${votes}</div><div class="stat-label">Total Votes</div></div></div>
+        <div class="stat-card"><div class="stat-icon" style="background:rgba(16,185,129,0.12);color:var(--success);"><i class="fas fa-check-circle"></i></div><div class="stat-info"><div class="stat-value">${resolved}</div><div class="stat-label">Resolved</div></div></div>
+        <div class="stat-card"><div class="stat-icon" style="background:rgba(139,92,246,0.12);color:#8B5CF6;"><i class="fas fa-vote-yea"></i></div><div class="stat-info"><div class="stat-value">${myVotes}</div><div class="stat-label">My Votes</div></div></div>
+      `;
+    }
+
+    async function loadProblems() {
+      const container = $('#problems-list');
+      if (!container) return;
+      container.innerHTML = '<div class="skeleton skeleton-card" style="height:80px;"></div>'.repeat(3);
+
+      const cat = $('#filter-category')?.value || '';
+      const { data } = await window.problemManager.getProblems({ category: cat, sort: currentSort }, currentUserId);
+      allProblems = data || [];
+      renderStats(allProblems);
+
+      if (!allProblems.length) {
+        container.innerHTML = '<div class="empty-state"><div class="empty-state-icon"><i class="fas fa-lightbulb"></i></div><h3>No problems reported</h3><p>Be the first to report a problem!</p></div>';
+        return;
+      }
+      container.innerHTML = allProblems.map(p => renderCard(p)).join('');
+    }
+
+    function renderCard(p) {
+      const pri = priorityLbl(p.vote_count);
+      const creator = p.is_anonymous ? 'Anonymous Student' : (p.creator?.name || 'Unknown');
+      const isFaculty = currentUserRole === 'faculty';
+      const isCreator = currentUserId === p.created_by;
+      const voted = p.has_voted;
+      return `
+        <div class="problem-card" data-id="${p.id}">
+          <div class="problem-card-inner" onclick="toggleExpand(${p.id})">
+            <div class="vote-strip" style="background:${voted ? 'var(--primary-bg)' : ''};">
+              <button class="vote-btn ${voted ? 'voted' : ''}" onclick="event.stopPropagation();toggleVote(${p.id})" title="${voted ? 'Remove vote' : 'Upvote'}">
+                <i class="fas fa-arrow-up" style="font-size:12px;color:${voted ? '#fff' : 'var(--text-muted)'};"></i>
+              </button>
+              <span class="vote-count" style="color:${voted ? 'var(--primary)' : 'var(--text-color)'};">${p.vote_count}</span>
+            </div>
+            <div class="card-body">
+              <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-bottom:5px;">
+                <span class="badge-pill ${pri.cls}">${pri.label}</span>
+                <span class="badge-pill badge-ghost">${catLbl(p.category)}</span>
+                ${p.acknowledged_at ? '<span class="badge-pill badge-success"><i class="fas fa-check-circle" style="font-size:9px;"></i> Acknowledged</span>' : ''}
+                ${p.faculty_response ? '<span class="badge-pill badge-primary"><i class="fas fa-reply" style="font-size:9px;"></i> Responded</span>' : ''}
+                ${isCreator ? `<button onclick="event.stopPropagation();deleteProblem(${p.id})" class="del-btn" title="Delete"><i class="fas fa-trash-alt"></i></button>` : ''}
+              </div>
+              <div style="font-size:15px;font-weight:600;color:var(--text-color);margin-bottom:3px;line-height:1.4;">${escHtml(p.title)}</div>
+              <div style="font-size:13px;color:var(--text-muted);margin-bottom:7px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.5;">${escHtml(p.description)}</div>
+              <div style="font-size:12px;color:var(--text-muted);display:flex;gap:16px;align-items:center;">
+                <span><i class="far fa-user" style="margin-right:4px;font-size:11px;"></i>${escHtml(creator)}</span>
+                <span><i class="far fa-clock" style="margin-right:4px;font-size:11px;"></i>${timeAgo(p.created_at)}</span>
+              </div>
+            </div>
+            <div class="card-actions">
+              <button onclick="event.stopPropagation();showVoters(${p.id})" class="voters-btn" title="View voters">
+                <i class="fas fa-users"></i>
+                <span>Voters</span>
+              </button>
+              <span class="expand-hint"><i class="fas fa-chevron-down"></i></span>
+            </div>
+          </div>
+          <div class="problem-detail" id="detail-${p.id}" data-anonymous="${p.is_anonymous}" data-creator="${p.created_by}" style="display:none;border-top:1px solid var(--border);background:var(--bg);">
+            <div style="padding:16px 20px 16px 72px;">
+              <div style="font-size:14px;line-height:1.7;color:var(--text-color);margin-bottom:16px;">${escHtml(p.description)}</div>
+              ${p.faculty_response ? `
+                <div class="faculty-response-box" style="margin-bottom:16px;">
+                  <div class="label"><i class="fas fa-reply"></i> Faculty Response${p.acknowledger ? ' by ' + escHtml(p.acknowledger.name) : ''}</div>
+                  <div class="text">${escHtml(p.faculty_response)}</div>
+                </div>
+              ` : ''}
+              ${isFaculty ? `
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
+                  ${!p.acknowledged_at ? '<button class="btn btn-sm btn-success" onclick="event.stopPropagation();acknowledgeProblem('+p.id+')" style="display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:6px 14px;border-radius:var(--radius-md);"><i class="fas fa-check-circle" style="font-size:12px;"></i> Acknowledge</button>' : '<span style="font-size:12px;color:var(--success);display:flex;align-items:center;gap:5px;padding:6px 0;"><i class="fas fa-check-circle"></i> Acknowledged</span>'}
+                  <button class="btn btn-sm btn-ghost" onclick="event.stopPropagation();showResponseForm(${p.id})" style="display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:6px 14px;border-radius:var(--radius-md);"><i class="fas fa-reply" style="font-size:12px;"></i> ${p.faculty_response ? 'Edit Response' : 'Write Response'}</button>
+                </div>
+                <div id="response-form-${p.id}" style="display:none;margin-bottom:12px;">
+                  <textarea id="response-text-${p.id}" class="form-textarea" placeholder="Write your response..." rows="3" style="font-size:13px;border-radius:var(--radius-md);">${escHtml(p.faculty_response||'')}</textarea>
+                  <div style="display:flex;gap:8px;margin-top:8px;">
+                    <button class="btn btn-sm btn-primary" onclick="event.stopPropagation();submitResponse(${p.id})" style="display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:6px 14px;border-radius:var(--radius-md);"><i class="fas fa-paper-plane" style="font-size:12px;"></i> Submit</button>
+                    <button class="btn btn-sm btn-ghost" onclick="event.stopPropagation();hideResponseForm(${p.id})" style="font-size:12px;padding:6px 14px;border-radius:var(--radius-md);">Cancel</button>
+                  </div>
+                </div>
+              ` : ''}
+              <div style="border-top:1px solid var(--border);padding-top:12px;margin-top:12px;">
+                <div class="discussion-label">Discussion</div>
+                <div id="comments-${p.id}" style="margin-bottom:10px;">
+                  <div class="text-center text-muted-color" style="font-size:12px;padding:8px 0;">Loading comments...</div>
+                </div>
+                ${isFaculty || isCreator ? `
+                <div id="comment-input-${p.id}">
+                  <textarea id="comment-text-${p.id}" class="form-textarea" placeholder="${isFaculty ? 'Reply to this discussion...' : 'Reply to the faculty...'}" rows="2" style="font-size:13px;border-radius:var(--radius-md);margin-bottom:8px;"></textarea>
+                  <button class="btn btn-sm btn-primary" onclick="event.stopPropagation();addComment(${p.id})" style="display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:6px 14px;border-radius:var(--radius-md);"><i class="fas fa-paper-plane" style="font-size:12px;"></i> Send</button>
+                </div>
+                ` : ''}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    async function toggleVote(id) {
+      const mgr = window.problemManager;
+      const { data: p } = await mgr.getProblemById(id, currentUserId);
+      if (!p) return;
+      const r = p.has_voted ? await mgr.unvote(id) : await mgr.vote(id);
+      if (r.error) { alert(r.error); return; }
+      loadProblems();
+    }
+
+    async function deleteProblem(id) {
+      if (!confirm('Delete this problem?')) return;
+      const r = await window.problemManager.deleteProblem(id);
+      if (r.error) { alert(r.error); return; }
+      loadProblems();
+    }
+
+    async function acknowledgeProblem(id) {
+      const r = await window.problemManager.updateProblem(id, { acknowledged_at: new Date().toISOString(), acknowledged_by: currentUserId });
+      if (r.error) { alert(r.error); return; }
+      loadProblems();
+    }
+
+    function showResponseForm(id) {
+      const el = $(`#response-form-${id}`);
+      if (el) el.style.display = 'block';
+    }
+    function hideResponseForm(id) {
+      const el = $(`#response-form-${id}`);
+      if (el) el.style.display = 'none';
+    }
+
+    async function submitResponse(id) {
+      try {
+        const el = $(`#response-text-${id}`);
+        if (!el) { alert('Error: textarea not found'); return; }
+        const text = el.value.trim();
+        if (!text) { alert('Please write a response first'); return; }
+        const r = await window.problemManager.updateProblem(id, {
+          faculty_response: text,
+          acknowledged_by: currentUserId,
+          acknowledged_at: new Date().toISOString()
+        });
+        if (r.error) { alert(r.error); return; }
+        hideResponseForm(id);
+        loadProblems();
+      } catch (err) {
+        alert('Failed to submit response: ' + err.message);
+      }
+    }
+
+    async function loadComments(id) {
+      const container = $(`#comments-${id}`);
+      if (!container) return;
+      const detail = $(`#detail-${id}`);
+      const isAnonymous = detail?.dataset?.anonymous === 'true';
+      const creatorId = detail?.dataset?.creator;
+      container.innerHTML = '<div class="text-center text-muted-color" style="font-size:12px;padding:8px 0;">Loading...</div>';
+      const { data: comments } = await window.problemManager.getComments(id);
+      if (!comments || !comments.length) {
+        container.innerHTML = '<div class="text-center text-muted-color" style="font-size:12px;padding:8px 0;">No comments yet</div>';
+        return;
+      }
+      container.innerHTML = comments.map(c => {
+        const isFacultyComment = c.user?.role === 'faculty';
+        const isCreatorComment = c.user_id === creatorId;
+        const displayName = isAnonymous && isCreatorComment ? 'Anonymous Student' : (c.user?.name || 'Unknown');
+        const avatarLetter = isAnonymous && isCreatorComment ? 'A' : (displayName[0]);
+        return `
+          <div class="comment-item">
+            <div class="comment-avatar" style="background:${isFacultyComment ? 'var(--primary-bg)' : 'var(--bg-white)'};color:${isFacultyComment ? 'var(--primary)' : 'var(--text-color)'};">${avatarLetter}</div>
+            <div class="comment-body">
+              <div class="comment-header">
+                <span class="comment-name">${escHtml(displayName)}</span>
+                ${isFacultyComment ? '<span class="badge badge-primary" style="font-size:9px;padding:0 6px;border-radius:var(--radius-full);">Faculty</span>' : '<span class="badge badge-ghost" style="font-size:9px;padding:0 6px;border-radius:var(--radius-full);">Student</span>'}
+                <span class="comment-time">${timeAgo(c.created_at)}</span>
+              </div>
+              <div class="comment-text">${escHtml(c.message)}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function addComment(id) {
+      if (currentUserRole !== 'faculty' && currentUserId !== $(`#detail-${id}`)?.dataset?.creator) {
+        alert('Only the problem creator and faculty can comment');
+        return;
+      }
+      const el = $(`#comment-text-${id}`);
+      if (!el) return;
+      const text = el.value.trim();
+      if (!text) { alert('Please write a message'); return; }
+      const r = await window.problemManager.addComment(id, text);
+      if (r.error) { alert(r.error); return; }
+      el.value = '';
+      loadComments(id);
+    }
+
+    async function showVoters(id) {
+      const { data: p } = await window.problemManager.getProblemById(id);
+      if (!p) return;
+      if (p.is_anonymous) {
+        $('#voters-list').innerHTML = '<div class="text-center text-muted-color" style="padding:20px 0;">Voters are hidden for anonymous problems.</div>';
+      } else {
+        const { data: voters } = await window.problemManager.getVoters(id);
+        if (!voters || !voters.length) {
+          $('#voters-list').innerHTML = '<div class="text-center text-muted-color" style="padding:20px 0;">No votes yet</div>';
+        } else {
+          $('#voters-list').innerHTML = voters.map(v => `
+            <div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);">
+              <div class="avatar avatar-sm">${(v.profile?.name||'U')[0]}</div>
+              <div>
+                <div style="font-size:14px;font-weight:500;color:var(--text-color);">${escHtml(v.profile?.name||'Unknown')}</div>
+                <div style="font-size:12px;color:var(--text-muted);">${escHtml(v.profile?.department||'')}</div>
+              </div>
+            </div>
+          `).join('');
+        }
+      }
+      openModal('voters-modal');
+    }
+
+    function toggleExpand(id) {
+      const el = $(`#detail-${id}`);
+      if (!el) return;
+      const opening = el.style.display === 'none';
+      el.style.display = opening ? 'block' : 'none';
+      if (opening) loadComments(id);
+    }
+
+    function setSort(sort) {
+      currentSort = sort;
+      $$('.sort-btn').forEach(b => b.classList.toggle('active', b.dataset.sort === sort));
+      loadProblems();
+    }
+
+    function filterCards(q) {
+      q = q.toLowerCase();
+      document.querySelectorAll('.problem-card').forEach(c => {
+        c.style.display = c.textContent.toLowerCase().includes(q) ? '' : 'none';
+      });
+    }
+
+    function openModal(id) { const el = $(`#${id}`); if(el) el.classList.add('active'); }
+    function closeModal(id) { const el = $(`#${id}`); if(el) el.classList.remove('active'); }
+
+    async function createProblem() {
+      const title = $('#problem-title').value.trim();
+      const desc = $('#problem-desc').value.trim();
+      const cat = $('#problem-category').value;
+      const anonymous = $('#problem-anonymous').checked;
+      if (!title || !desc || !cat) { alert('Please fill in all fields'); return; }
+      const r = await window.problemManager.createProblem({ title, description: desc, category: cat, is_anonymous: anonymous });
+      if (r.error) { alert(r.error); return; }
+      closeModal('create-modal');
+      $('#problem-title').value = '';
+      $('#problem-desc').value = '';
+      $('#problem-category').value = '';
+      $('#problem-anonymous').checked = false;
+      loadProblems();
+    }
+
+    function escHtml(s) { const d=document.createElement('div'); d.textContent=s||''; return d.innerHTML; }
+
+    function timeAgo(date) {
+      const s=Math.floor((Date.now()-new Date(date).getTime())/1000);
+      if(s<60)return'just now';const m=Math.floor(s/60);if(m<60)return m+'m';const h=Math.floor(m/60);if(h<24)return h+'h';const d=Math.floor(h/24);return d+'d';
+    }
+
+    let realtimeUnsub = null;
+    let commentRealtimeUnsub = null;
+    function setupRealtime() {
+      if (realtimeUnsub) realtimeUnsub();
+      realtimeUnsub = window.problemManager.subscribeToProblems(() => { loadProblems(); });
+      if (commentRealtimeUnsub) commentRealtimeUnsub();
+      commentRealtimeUnsub = window.problemManager.subscribeToCommentsAll((c) => {
+        const container = $(`#comments-${c.problem_id}`);
+        if (!container) return;
+        const detail = $(`#detail-${c.problem_id}`);
+        if (!detail || detail.style.display === 'none') return;
+        loadComments(c.problem_id);
+      });
+    }
+
+    // Close modals on overlay click
+    $$('.modal-overlay').forEach(m => {
+      m.addEventListener('click', (e) => { if (e.target === m) m.classList.remove('active'); });
+    });
+  </script>
+  <script type="module" src="assets/js/main.js"></script>
+</body>
+</html>

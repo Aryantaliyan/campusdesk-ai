@@ -86,20 +86,39 @@ function setupGlobalSearch() {
 }
 
 function setupSidebar() {
-  const role = auth.currentUser?.user_metadata?.role || 'student';
+  const profile = auth.profile || auth.getCachedProfile();
+  const meta = auth.currentUser?.user_metadata || {};
+  const role = profile?.role || meta.role || 'student';
   const isFaculty = role === 'faculty';
   const path = window.location.pathname;
+
+  // Update sidebar footer user info consistently on every page
+  const userName = document.getElementById('user-name');
+  const userRole = document.getElementById('user-role');
+  const userAvatar = document.getElementById('user-avatar');
+  const userAvatarImg = document.getElementById('user-avatar-img');
+  const name = profile?.name || meta.name || auth.currentUser?.email?.split('@')[0] || 'User';
+  if (userName) userName.textContent = name;
+  if (userRole) userRole.textContent = profile?.designation || (isFaculty ? 'Faculty' : 'Student');
+  if (userAvatar) userAvatar.textContent = name[0];
+  if (userAvatarImg && profile?.photo) {
+    userAvatarImg.src = profile.photo;
+    userAvatarImg.style.display = 'block';
+    if (userAvatar) userAvatar.style.display = 'none';
+  }
 
   const mainLinks = isFaculty
     ? [
         { href: '/faculty-dashboard.html', icon: 'fa-chart-pie', label: 'Dashboard' },
         { href: '/tickets.html', icon: 'fa-ticket-alt', label: 'Tickets' },
         { href: '/transfer-requests.html', icon: 'fa-exchange-alt', label: 'Transfer Requests' },
+        { href: '/common-problems.html', icon: 'fa-lightbulb', label: 'Common Problems' },
         { href: '/announcements.html', icon: 'fa-bullhorn', label: 'Announcements' },
       ]
     : [
         { href: '/student-dashboard.html', icon: 'fa-chart-pie', label: 'Dashboard' },
         { href: '/raise-ticket.html', icon: 'fa-plus-circle', label: 'Raise Ticket' },
+        { href: '/common-problems.html', icon: 'fa-lightbulb', label: 'Common Problems' },
         { href: '/announcements.html', icon: 'fa-bullhorn', label: 'Announcements' },
       ];
 

@@ -96,6 +96,7 @@ class NotificationManager {
         announcement: 'fa-bullhorn',
         status: 'fa-exchange-alt',
         transfer: 'fa-exchange-alt',
+        problem: 'fa-lightbulb',
         general: 'fa-bell',
       };
 
@@ -104,7 +105,7 @@ class NotificationManager {
              data-id="${n.id}"
              role="button"
              tabindex="0"
-             onclick="notifManager.handleClick(${n.id}, ${n.related_id || 'null'})">
+             onclick="notifManager.handleClick(${n.id}, ${n.related_id || 'null'}, '${n.type}')">
           <div class="notification-icon">
             <i class="fas ${icons[n.type] || icons.general}"></i>
           </div>
@@ -121,9 +122,11 @@ class NotificationManager {
     container.innerHTML = html;
   }
 
-  handleClick(notificationId, relatedId) {
+  handleClick(notificationId, relatedId, type) {
     this.markAsRead(notificationId);
-    if (relatedId) {
+    if (type === 'problem') {
+      window.location.href = `/common-problems.html`;
+    } else if (relatedId) {
       window.location.href = `/ticket.html?id=${relatedId}`;
     }
   }

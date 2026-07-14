@@ -454,3 +454,207 @@ INSERT INTO departments (name, code) VALUES
   ('Business Administration', 'MBA'),
   ('Science & Humanities', 'SH')
 ON CONFLICT (name) DO NOTHING;
+
+-- ============================================
+-- COMMON PROBLEMS
+-- ============================================
+CREATE TABLE IF NOT EXISTS common_problems (
+  id BIGSERIAL PRIMARY KEY,
+  title TEXT NOT NULL,
+  description TEXT NOT NULL,
+  category ticket_category,
+  is_anonymous BOOLEAN DEFAULT FALSE,
+  created_by UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  faculty_response TEXT,
+  acknowledged_at TIMESTAMPTZ,
+  acknowledged_by UUID REFERENCES profiles(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW(),
+  student_reply TEXT
+);
+
+CREATE OR REPLACE FUNCTION update_common_problems_updated_at()
+RETURNS TRIGGER AS $$
+BEGIN
+  NEW.updated_at = NOW();
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS update_common_problems_updated_at ON common_problems;
+CREATE TRIGGER update_common_problems_updated_at
+  BEFORE UPDATE ON common_problems
+  FOR EACH ROW
+  EXECUTE FUNCTION update_common_problems_updated_at();
+
+ALTER TABLE common_problems ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Anyone can view common problems" ON common_problems;
+CREATE POLICY "Anyone can view common problems"
+  ON common_problems FOR SELECT
+  USING (auth.role() = 'authenticated');
+
+DROP POLICY IF EXISTS "Students can create common problems" ON common_problems;
+CREATE POLICY "Students can create common problems"
+  ON common_problems FOR INSERT
+  WITH CHECK (
+    created_by = auth.uid() AND
+    EXISTS (SELECT 1 FROM profiles WHERE id = auth.uid() AND role = 'student')
+  );
+
+DROP POLICY IF EXISTS "Creator can update own common problems" ON common_problems;
+CREATE POLICY "Creator can update own common problems"
+  ON common_problems FOR UPDATE
+  USING (created_by = auth.uid());
+
+DROP POLICY IF EXISTS "Faculty can update any common problem" ON common_problems;
+CREATE POLICY "Faculty can update any common problem"
+  ON common_problems FOR UPDATE
+  USING (EXISTS (SELECT 1 FROM profiles WHERE id = auth.uid() AND role = 'faculty'));
+
+DROP POLICY IF EXISTS "Creator can delete own common problems" ON common_problems;
+CREATE POLICY "Creator can delete own common problems"
+  ON common_problems FOR DELETE
+  USING (created_by = auth.uid());
+
+-- PROBLEM VOTES
+CREATE TABLE IF NOT EXISTS problem_votes (
+  id BIGSERIAL PRIMARY KEY,
+  problem_id BIGINT NOT NULL REFERENCES common_problems(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  UNIQUE(problem_id, user_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_problem_votes_problem ON problem_votes(problem_id);
+CREATE INDEX IF NOT EXISTS idx_problem_votes_user ON problem_votes(user_id);
+CREATE INDEX IF NOT EXISTS idx_common_problems_created ON common_problems(created_at DESC);
+
+ALTER TABLE problem_votes ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Anyone can view problem votes" ON problem_votes;
+CREATE POLICY "Anyone can view problem votes"
+  ON problem_votes FOR SELECT
+  USING (auth.role() = 'authenticated');
+
+DROP POLICY IF EXISTS "Users can create own votes" ON problem_votes;
+CREATE POLICY "Users can create own votes"
+  ON problem_votes FOR INSERT
+  WITH CHECK (user_id = auth.uid());
+
+DROP POLICY IF EXISTS "Users can delete own votes" ON problem_votes;
+CREATE POLICY "Users can delete own votes"
+  ON problem_votes FOR DELETE
+  USING (user_id = auth.uid());
+
+-- NOTIFICATION ON FACULTY RESPONSE TO COMMON PROBLEM
+CREATE OR REPLACE FUNCTION notify_problem_update()
+RETURNS TRIGGER
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  fac_name TEXT;
+  student_name TEXT;
+BEGIN
+  IF TG_OP = 'UPDATE' AND NEW.faculty_response IS NOT NULL AND OLD.faculty_response IS NULL THEN
+    SELECT name INTO fac_name FROM profiles WHERE id = NEW.acknowledged_by;
+    INSERT INTO notifications (user_id, title, body, type, related_id)
+    VALUES (NEW.created_by, 'Faculty Response', COALESCE(fac_name, 'Faculty') || ' responded to your problem: ' || NEW.title, 'problem', NEW.id);
+  END IF;
+
+  IF TG_OP = 'UPDATE' AND NEW.acknowledged_at IS NOT NULL AND OLD.acknowledged_at IS NULL THEN
+    SELECT name INTO fac_name FROM profiles WHERE id = NEW.acknowledged_by;
+    INSERT INTO notifications (user_id, title, body, type, related_id)
+    VALUES (NEW.created_by, 'Problem Acknowledged', COALESCE(fac_name, 'Faculty') || ' acknowledged your problem: ' || NEW.title, 'problem', NEW.id);
+  END IF;
+
+  IF TG_OP = 'UPDATE' AND NEW.student_reply IS NOT NULL AND OLD.student_reply IS NULL THEN
+    SELECT name INTO student_name FROM profiles WHERE id = NEW.created_by;
+    IF NEW.acknowledged_by IS NOT NULL THEN
+      INSERT INTO notifications (user_id, title, body, type, related_id)
+      VALUES (NEW.acknowledged_by, 'Student Reply', COALESCE(student_name, 'A student') || ' replied to your response on: ' || NEW.title, 'problem', NEW.id);
+    END IF;
+  END IF;
+
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS on_problem_update ON common_problems;
+CREATE TRIGGER on_problem_update
+  AFTER UPDATE ON common_problems
+  FOR EACH ROW
+  EXECUTE FUNCTION notify_problem_update();
+
+-- MIGRATION: Add student_reply column (run if table already exists)
+ALTER TABLE common_problems ADD COLUMN IF NOT EXISTS student_reply TEXT;
+
+-- ENABLE REALTIME
+ALTER PUBLICATION supabase_realtime ADD TABLE common_problems;
+
+-- ============================================
+-- PROBLEM COMMENTS (conversation between faculty & creator)
+-- ============================================
+CREATE TABLE IF NOT EXISTS problem_comments (
+  id BIGSERIAL PRIMARY KEY,
+  problem_id BIGINT NOT NULL REFERENCES common_problems(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  message TEXT NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_problem_comments_problem ON problem_comments(problem_id);
+CREATE INDEX IF NOT EXISTS idx_problem_comments_created ON problem_comments(created_at);
+
+ALTER TABLE problem_comments ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Anyone can view problem comments"
+  ON problem_comments FOR SELECT
+  USING (auth.role() = 'authenticated');
+
+CREATE POLICY "Users can create own comments"
+  ON problem_comments FOR INSERT
+  WITH CHECK (user_id = auth.uid());
+
+CREATE POLICY "Users can delete own comments"
+  ON problem_comments FOR DELETE
+  USING (user_id = auth.uid());
+
+-- NOTIFICATION ON NEW COMMENT
+CREATE OR REPLACE FUNCTION notify_problem_comment()
+RETURNS TRIGGER
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  sender_name TEXT;
+  prob RECORD;
+BEGIN
+  SELECT title, created_by, acknowledged_by INTO prob FROM common_problems WHERE id = NEW.problem_id;
+
+  SELECT name INTO sender_name FROM profiles WHERE id = NEW.user_id;
+
+  -- If commenter is not the creator, notify the creator
+  IF NEW.user_id != prob.created_by THEN
+    INSERT INTO notifications (user_id, title, body, type, related_id)
+    VALUES (prob.created_by, 'New Comment', COALESCE(sender_name, 'Someone') || ' commented on: ' || prob.title, 'problem', NEW.problem_id);
+  END IF;
+
+  -- If commenter is the creator and acknowledged_by exists, notify faculty
+  IF NEW.user_id = prob.created_by AND prob.acknowledged_by IS NOT NULL THEN
+    INSERT INTO notifications (user_id, title, body, type, related_id)
+    VALUES (prob.acknowledged_by, 'New Reply', COALESCE(sender_name, 'Student') || ' replied on: ' || prob.title, 'problem', NEW.problem_id);
+  END IF;
+
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS on_problem_comment ON problem_comments;
+CREATE TRIGGER on_problem_comment
+  AFTER INSERT ON problem_comments
+  FOR EACH ROW
+  EXECUTE FUNCTION notify_problem_comment();
+
+ALTER PUBLICATION supabase_realtime ADD TABLE problem_comments;

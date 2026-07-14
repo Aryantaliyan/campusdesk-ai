@@ -166,9 +166,12 @@
       }
 
       if (profile?.role === 'faculty') {
-        document.getElementById('sidebar-dashboard').href = '/faculty-dashboard.html';
-        document.getElementById('sidebar-logo-link').href = '/faculty-dashboard.html';
-        document.getElementById('sidebar-raise-ticket').style.display = 'none';
+        const sd = document.getElementById('sidebar-dashboard');
+        if (sd) sd.href = '/faculty-dashboard.html';
+        const ll = document.getElementById('sidebar-logo-link');
+        if (ll) ll.href = '/faculty-dashboard.html';
+        const rt = document.getElementById('sidebar-raise-ticket');
+        if (rt) rt.style.display = 'none';
       }
 
       if (isFaculty) {
