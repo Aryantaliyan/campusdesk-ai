@@ -125,13 +125,16 @@
         CampusDesk AI
       </a>
       <div class="landing-nav-links" id="landing-nav-links">
-        <a href="#features">Features</a>
-        <a href="#how-it-works">How It Works</a>
-        <button id="dark-mode-toggle" aria-label="Toggle theme" title="Toggle dark/light mode">
-          <i class="fas fa-moon"></i>
-        </button>
-        <a href="/login.html" class="btn btn-ghost btn-sm">Sign In</a>
-        <a href="/register.html" class="btn btn-primary btn-sm">Get Started</a>
+        <div class="menu-header">
+          <div class="landing-logo-icon"><i class="fas fa-ticket-alt"></i></div>
+          <span>CampusDesk<small>AI</small></span>
+        </div>
+        <div class="menu-links">
+          <a href="#features">Features</a>
+          <a href="#how-it-works">How It Works</a>
+          <a href="/login.html" class="btn btn-ghost btn-sm">Sign In</a>
+          <a href="/register.html" class="btn btn-primary btn-sm">Get Started</a>
+        </div>
       </div>
       <button class="mobile-menu-btn" id="landing-menu-btn" aria-label="Toggle menu"><i class="fas fa-bars"></i></button>
     </nav>
@@ -249,29 +252,78 @@
     </footer>
   </div>
 
+  <!-- Dark Mode Toggle -->
+  <button class="dark-mode-toggle" id="dark-mode-toggle" aria-label="Toggle dark mode">
+    <i class="fas fa-moon"></i>
+  </button>
+
   <style>
     @media (max-width: 768px) {
-      .landing-nav-links { display: none; flex-direction: column; position: fixed; top: 0; left: 0; right: 0; background: var(--bg-card); backdrop-filter: blur(16px); padding: 80px 24px 24px; gap: 6px; z-index: 99; border-bottom: 1px solid var(--border); box-shadow: var(--shadow-lg); }
+      .landing-nav-links { display: none; flex-direction: column; position: fixed; top: 0; left: 0; right: 0; background: var(--bg-card); backdrop-filter: blur(16px); padding: 16px 24px 24px; gap: 6px; z-index: 99; border-bottom: 1px solid var(--border); box-shadow: var(--shadow-lg); }
+      .landing-nav-links .menu-header { display: flex; align-items: center; gap: 10px; padding: 0 0 12px; margin-bottom: 8px; border-bottom: 1px solid var(--border); }
+      .landing-nav-links .menu-links { display: flex; flex-direction: column; gap: 6px; }
+      .landing-nav-links .menu-header .landing-logo-icon { width: 32px; height: 32px; font-size: 15px; }
+      .landing-nav-links .menu-header span { font-family: var(--font-display); font-size: 18px; font-weight: 700; color: var(--text); }
+      .landing-nav-links .menu-header small { font-weight: 300; color: var(--text-secondary); }
       .landing-nav-links.open { display: flex; }
       .landing-nav-links a { width: 100%; justify-content: center; }
       .landing-nav-links a.btn { width: 100%; justify-content: center; }
-      .landing-nav-links #dark-mode-toggle { align-self: center; }
+      .landing-nav-links #dark-mode-toggle { align-self: center; order: 5; margin-top: 8px; }
+      .landing-nav-links a[href="#features"] { order: 3; }
+      .landing-nav-links a[href="#how-it-works"] { order: 4; }
+      .landing-nav-links a[href="/login.html"] { order: 1; }
+      .landing-nav-links a[href="/register.html"] { order: 2; }
       .landing-nav.scrolled .landing-nav-links { background: var(--bg-white); }
       .dark .landing-nav.scrolled .landing-nav-links { background: #1E293B; }
+      #landing-nav-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 98; }
+      #landing-nav-overlay.open { display: block; }
+    }
+    @media (min-width: 769px) {
+      .landing-nav-links .menu-header { display: none; }
+      .landing-nav-links .menu-links { display: flex; flex-direction: row; align-items: center; gap: 8px; }
     }
   </style>
+  <div id="landing-nav-overlay"></div>
   <script type="module" src="assets/js/main.js"></script>
   <script>
     // Mobile menu for landing page
     (function() {
       var btn = document.getElementById('landing-menu-btn');
       var links = document.getElementById('landing-nav-links');
+      var overlay = document.getElementById('landing-nav-overlay');
+      var icon = btn ? btn.querySelector('i') : null;
+
+      function openMenu() {
+        if (links) links.classList.add('open');
+        if (overlay) overlay.classList.add('open');
+        if (icon) { icon.className = 'fas fa-times'; }
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeMenu() {
+        if (links) links.classList.remove('open');
+        if (overlay) overlay.classList.remove('open');
+        if (icon) { icon.className = 'fas fa-bars'; }
+        document.body.style.overflow = '';
+      }
+
       if (btn && links) {
-        btn.addEventListener('click', function() { links.classList.toggle('open'); });
+        btn.addEventListener('click', function() {
+          if (links.classList.contains('open')) { closeMenu(); }
+          else { openMenu(); }
+        });
         links.querySelectorAll('a').forEach(function(a) {
-          a.addEventListener('click', function() { links.classList.remove('open'); });
+          a.addEventListener('click', closeMenu);
         });
       }
+      if (overlay) {
+        overlay.addEventListener('click', closeMenu);
+      }
+      document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && links && links.classList.contains('open')) {
+          closeMenu();
+        }
+      });
     })();
 
     // Fade out loading overlay once page is ready

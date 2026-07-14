@@ -68,7 +68,7 @@ function setupLogout() {
     btn.addEventListener('click', async (e) => {
       e.preventDefault();
       await auth.signOut();
-      window.location.href = '/login.html';
+      window.location.replace('/login.html');
     });
   });
 }
@@ -259,6 +259,20 @@ function setupNotifications() {
 
 window.addEventListener('unhandledrejection', (event) => {
   console.warn('Unhandled rejection:', event.reason);
+});
+
+// Prevent back-button access to protected pages after sign-out (bfcache)
+window.addEventListener('pageshow', async (event) => {
+  if (event.persisted) {
+    await auth.init();
+    if (!auth.currentUser) {
+      const path = window.location.pathname;
+      const publicPages = ['/index.html', '/', '/login.html', '/register.html', '/forgot-password.html'];
+      if (!publicPages.includes(path)) {
+        window.location.replace('/login.html');
+      }
+    }
+  }
 });
 
 console.log('%c CampusDesk AI %c v1.0 ',

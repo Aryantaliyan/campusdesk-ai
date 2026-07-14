@@ -237,7 +237,7 @@ class AuthManager {
   async requireAuth() {
     await this.init();
     if (!this.currentUser) {
-      window.location.href = '/login.html';
+      window.location.replace('/login.html');
       return false;
     }
     if (!this.profile) {
@@ -259,7 +259,7 @@ class AuthManager {
     }
 
     if (this.profile.role !== role) {
-      window.location.href = this.getRedirectPath();
+      window.location.replace(this.getRedirectPath());
       return false;
     }
     return true;

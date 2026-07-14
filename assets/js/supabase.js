@@ -11,6 +11,7 @@ const supabase = window.supabase?.createClient
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: true,
+        storage: window.localStorage,
       },
       realtime: {
         params: {
